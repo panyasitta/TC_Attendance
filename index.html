@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>ระบบจัดการแบบบันทึกเข้าเรียน (V55 - Perfect Header)</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  
+  <style>
+    /* 🎨 โทนสีและพื้นหลัง */
+    body { background-color: #f0f2f5; font-family: 'Sarabun', sans-serif; font-size: 12pt; padding-bottom: 40px; color: #333; }
+    h1, h2, h3, h4, h5, h6, th { font-family: 'Sarabun', sans-serif; font-weight: 600; }
+    .container-app { max-width: 900px; margin: 0 auto; padding: 0 15px; margin-top: 30px; }
+    .modern-card { background: white; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); padding: 30px; border: 1px solid rgba(0,0,0,0.03); }
+
+    /* 🔘 ปุ่มเมนูหลัก */
+    .menu-btn { height: 160px; font-size: 16pt; font-weight: 600; border-radius: 20px; display: flex; align-items: center; justify-content: center; flex-direction: column; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); border: 2px solid transparent; padding: 10px; }
+    .menu-btn.primary { background: linear-gradient(135deg, #0d6efd, #0b5ed7); color: white; box-shadow: 0 8px 20px rgba(13, 110, 253, 0.3); }
+    .menu-btn.secondary { background: white; color: #0d6efd; border: 2px solid #0d6efd; box-shadow: 0 8px 20px rgba(0,0,0,0.05); }
+    .menu-btn:hover { transform: translateY(-5px); box-shadow: 0 15px 25px rgba(0,0,0,0.1); }
+    .menu-btn:active { transform: scale(0.96); }
+    .menu-icon { font-size: 3rem; margin-bottom: 12px; }
+
+    /* 🗂️ แท็บนำทางแบบแคปซูล */
+    .nav-pill-container { background: white; border-radius: 50px; padding: 5px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e9ecef; display: flex; gap: 5px; }
+    .nav-pill-btn { border-radius: 40px !important; font-weight: 600; border: none !important; padding: 10px 15px; transition: all 0.2s; flex: 1; font-size: 12pt;}
+    .nav-pill-btn.active-primary { background-color: #0d6efd; color: white; box-shadow: 0 4px 10px rgba(13, 110, 253, 0.2); }
+    .nav-pill-btn.inactive { background-color: transparent; color: #495057; }
+    .nav-pill-btn.inactive:hover { background-color: #f8f9fa; }
+
+    /* 📊 ตารางและส่วนแสดงผล */
+    .table-container { background: white; border-radius: 15px; padding: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.03); border: 1px solid #f0f0f0; overflow-x: auto; }
+    th { background-color: #f8f9fa !important; vertical-align: middle; text-align: center; white-space: nowrap; font-size: 11pt; color: #444;}
+    td { vertical-align: middle; padding: 10px !important; font-size: 11pt; }
+    .room-cell { background-color: #f8f9fa; text-align: center; border-right: 2px solid #dee2e6 !important; font-weight: 700; color: #0d6efd;}
+    
+    /* 🎛️ สวิตช์เช็คชื่อ */
+    .form-switch .form-check-input { width: 3em; height: 1.5em; cursor: pointer; border-radius: 2em; }
+    .form-switch .form-check-input:checked { background-color: #198754; border-color: #198754; }
+    .time-stamp { font-size: 9.5pt; color: #198754; margin-top: 6px; text-align: center; font-weight: 500; }
+
+    /* ส่วนอื่นๆ */
+    .copy-box { background-color: #f8f9fa; border-left: 5px solid #ffc107; padding: 15px; border-radius: 12px; }
+    textarea.msg-area { width: 100%; border: none; background: transparent; resize: none; font-size: 12pt; height: 30vh; outline: none; }
+    .filter-card { background: white; border-radius: 15px; padding: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); margin-bottom: 20px; }
+    .form-select { border-radius: 10px; border: 1px solid #dee2e6; font-weight: 500;}
+    .form-select:focus { border-color: #0d6efd; box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15); }
+    .mode-toggle label { border-radius: 10px; font-weight: 600; padding: 8px 20px;}
+    .room-cb-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px; }
+  </style>
+</head>
+<body>
+
+  <div class="container-app" id="mainMenu">
+    <div class="modern-card text-center text-md-start d-md-flex align-items-center justify-content-between mb-4 bg-white">
+      <div>
+        <h2 class="text-primary fw-bold mb-1">ระบบบันทึกเข้าเรียน (TC Attendance)</h2>
+        <h5 class="text-secondary mb-0">โรงเรียนทุ่งเสลี่ยมชนูปถัมภ์</h5>
+      </div>
+      <div class="mt-3 mt-md-0">
+        <span class="badge bg-light text-dark border p-2 px-3 rounded-pill shadow-sm"><span style="font-size: 1.2rem;">👨‍🏫</span> สถิติวิชาการ V55 (Core)</span>
+      </div>
+    </div>
+    
+    <div id="loading" class="modern-card text-center my-4 py-5">
+      <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
+      <h5 class="mt-3 text-muted fw-bold">กำลังซิงค์ข้อมูลจากฐานข้อมูล...</h5>
+    </div>
+
+    <div class="row g-4" id="menuButtons" style="display: none;">
+      <div class="col-12 col-md-6">
+        <button class="btn menu-btn secondary w-100" onclick="openApp('printApp')">
+          <div class="menu-icon">🖨️</div><span>พิมพ์แบบบันทึก (A4)</span>
+        </button>
+      </div>
+      <div class="col-12 col-md-6">
+        <button class="btn menu-btn primary w-100" onclick="promptLogin('trackingApp')">
+          <div class="menu-icon">📋</div><span>ระบบเช็ครับ-ส่งเอกสาร</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container-app" id="printApp" style="display: none;">
+    <button class="btn btn-light bg-white border shadow-sm rounded-pill fw-bold mb-3 px-4" onclick="goToMenu()">⬅️ กลับหน้าหลัก</button>
+    <div class="modern-card">
+      <div class="text-center mb-4"><span class="fs-1">𖖨️</span><h4 class="fw-bold mt-2">พิมพ์แบบบันทึกการเข้าเรียน</h4></div>
+      <hr class="text-muted opacity-25">
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <label class="form-label fw-bold text-primary">📅 เลือกสัปดาห์</label>
+          <select class="form-select form-select-lg" id="printWeekSelect"></select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-bold text-primary">🏫 ระดับชั้น</label>
+          <select class="form-select form-select-lg" id="printLevel" onchange="updatePrintRoomCheckboxes()">
+            <option value="ม.1">ม.1</option><option value="ม.2">ม.2</option><option value="ม.3">ม.3</option>
+            <option value="ม.4">ม.4</option><option value="ม.5">ม.5</option><option value="ม.6">ม.6</option>
+          </select>
+        </div>
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-bold text-primary d-block">🚪 เลือกห้อง (เลือกได้หลายห้องพร้อมกัน)</label>
+        <div id="roomCheckboxArea" class="bg-light border p-3 rounded-4 room-cb-container mb-2"></div>
+        <div class="mt-3">
+          <button class="btn btn-sm btn-primary rounded-pill px-3" onclick="selectAllRooms(true)">☑️ เลือกทั้งหมด</button>
+          <button class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="selectAllRooms(false)">☐ ล้างการเลือก</button>
+        </div>
+      </div>
+      <button class="btn btn-dark w-100 py-3 rounded-pill fw-bold fs-5 shadow" onclick="printSelectedRooms()">🖨️ สั่งพิมพ์เอกสาร</button>
+    </div>
+  </div>
+
+  <div class="container-app" id="trackingApp" style="display: none;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <button class="btn btn-light bg-white border shadow-sm rounded-pill fw-bold px-4" onclick="goToMenu()">⬅️ กลับหน้าหลัก</button>
+      <h4 class="text-primary m-0 fw-bold">📋 ระบบเช็ครับ-ส่งเอกสาร</h4>
+    </div>
+    
+    <div class="d-flex justify-content-center mb-3 mode-toggle">
+      <div class="btn-group shadow-sm bg-white p-1 rounded-4" role="group">
+        <input type="radio" class="btn-check" name="appMode" id="modeReceive" autocomplete="off" onchange="setAppMode('receive')">
+        <label class="btn btn-outline-primary border-0" for="modeReceive">📥 เช็คจ่าย (ใบใหม่)</label>
+        <input type="radio" class="btn-check" name="appMode" id="modeSend" autocomplete="off" onchange="setAppMode('send')">
+        <label class="btn btn-outline-success border-0" for="modeSend">📤 เช็คส่ง (ใบเก่า)</label>
+      </div>
+    </div>
+
+    <div class="nav-pill-container mb-3 w-100">
+      <button class="nav-pill-btn active-primary" id="btnCheck" onclick="switchTrackingView('check')">📝 บันทึกห้อง</button>
+      <button class="nav-pill-btn inactive" id="btnReport" onclick="switchTrackingView('report')">📊 ค้างงาน</button>
+      <button class="nav-pill-btn inactive" id="btnMessage" onclick="switchTrackingView('message')">💬 ตามงาน</button>
+    </div>
+
+    <div class="filter-card row g-3">
+      <div class="col-12 col-md-6">
+        <label class="form-label text-muted m-0 small fw-bold">สัปดาห์</label>
+        <select class="form-select border-0 bg-light" id="trackWeekSelect" onchange="renderTrackingView()"></select>
+      </div>
+      <div class="col-12 col-md-6">
+        <label class="form-label text-muted m-0 small fw-bold">ระดับชั้น</label>
+        <select class="form-select border-0 bg-light" id="trackLevelSelect" onchange="renderTrackingView()">
+          <option value="all">ทุกระดับชั้น</option><option value="ม.1">ม.1</option><option value="ม.2">ม.2</option>
+          <option value="ม.3">ม.3</option><option value="ม.4">ม.4</option><option value="ม.5">ม.5</option><option value="ม.6">ม.6</option>
+        </select>
+      </div>
+    </div>
+    
+    <div id="checkContainer" class="table-container"></div>
+    <div id="reportContainer" style="display:none;" class="table-container"></div>
+    <div id="messageContainer" style="display:none;" class="modern-card"></div>
+  </div>
+
+  <script>
+    // 💡 ลิงก์เชื่อมโยง Google Apps Script (Web App URL)
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycby_L7UgfI43Zm34iiifm73uoE1eLubJT19QHmtpmREt_OP2wJOLh7GmTuMdULc-IanbMg/exec"; 
+    const ADMIN_PIN = "1234"; 
+    const LOGO_URL = "https://i.ibb.co/QFYKhcbk/logo.png";
+
+    let globalDataSend = [], globalDataReceive = [], studentData = []; 
+    let teacherMap = {};  
+    let trackingView = 'check', appMode = 'receive', currentCalculatedWeek = 1;
+
+    window.onload = function() {
+      const today = new Date(); 
+      if (today.getDay() >= 1 && today.getDay() <= 3) { appMode = 'receive'; document.getElementById('modeReceive').checked = true; } 
+      else { appMode = 'send'; document.getElementById('modeSend').checked = true; }
+
+      const startDate = new Date(2026, 4, 11); 
+      currentCalculatedWeek = Math.floor(Math.floor((today - startDate) / (1000 * 60 * 60 * 24)) / 7) + 1;
+      if (currentCalculatedWeek > 20) currentCalculatedWeek = 20; if (currentCalculatedWeek < 1) currentCalculatedWeek = 1;
+
+      fetchDataFromSheet();
+    };
+
+    function fetchDataFromSheet() {
+      fetch(WEB_APP_URL).then(r => r.json()).then(data => {
+        globalDataSend = data.send; globalDataReceive = data.recv;
+        if(globalDataReceive.length === 0) globalDataReceive = JSON.parse(JSON.stringify(globalDataSend)); 
+        studentData = data.students;
+        data.teachers.forEach(t => { if(t[0] && t[1]) teacherMap[`${t[0]}_${t[1]}`] = (t[2]?t[2]:"") + (t[3]?", "+t[3]:""); });
+        
+        updatePrintRoomCheckboxes(); 
+        populateWeekDropdowns();
+        
+        document.getElementById('loading').style.display = 'none';
+        document.getElementById('menuButtons').style.display = 'flex';
+      }).catch(err => { 
+        document.getElementById('loading').innerHTML = '<span class="text-danger fw-bold fs-5">⚠️ เชื่อมต่อฐานข้อมูลไม่สำเร็จ กรุณารีเฟรช</span>'; 
+      });
+    }
+
+    function goToMenu() {
+      document.getElementById('printApp').style.display = 'none';
+      document.getElementById('trackingApp').style.display = 'none';
+      document.getElementById('mainMenu').style.display = 'block';
+    }
+
+    function openApp(appId) {
+      document.getElementById('mainMenu').style.display = 'none';
+      document.getElementById(appId).style.display = 'block';
+    }
+
+    function promptLogin(targetApp) {
+      Swal.fire({
+        title: '🔐 ป้อนรหัสผ่านแอดมิน', input: 'password', showCancelButton: true, confirmButtonText: 'เข้าสู่ระบบ', confirmButtonColor: '#212529', cancelButtonText: 'ยกเลิก', customClass: { confirmButton: 'rounded-pill px-4', cancelButton: 'rounded-pill px-4' }
+      }).then((res)=>{
+        if (res.isConfirmed && res.value === ADMIN_PIN) { 
+          openApp(targetApp);
+          if (targetApp === 'trackingApp') setAppMode(appMode, true);
+        } else if(res.isConfirmed) Swal.fire({icon:'error', title:'รหัสผ่านไม่ถูกต้อง'});
+      });
+    }
+
+    function populateWeekDropdowns() {
+      const pWeek = document.getElementById('printWeekSelect'), tWeek = document.getElementById('trackWeekSelect');
+      pWeek.innerHTML = ''; tWeek.innerHTML = ''; 
+      
+      let baseReceive = new Date(2026, 4, 11), baseSend = new Date(2026, 4, 15);
+
+      for (let i = 1; i <= 20; i++) {
+        let recStr = baseReceive.toLocaleDateString('th-TH', {day:'numeric',month:'short'});
+        let sendStr = baseSend.toLocaleDateString('th-TH', {day:'numeric',month:'short'});
+        
+        pWeek.appendChild(new Option(`สัปดาห์ที่ ${i}`, i, false, i === currentCalculatedWeek));
+        
+        let trackDateStr = (appMode === 'receive') ? recStr : sendStr;
+        tWeek.appendChild(new Option(`สัปดาห์ที่ ${i} (${trackDateStr})`, i+2, false, i === currentCalculatedWeek));
+        
+        baseReceive.setDate(baseReceive.getDate() + 7); baseSend.setDate(baseSend.getDate() + 7);
+      }
+    }
+
+    // ================= 🖨️ ระบบพิมพ์กระดาษ (คืนชีพหัวกระดาษฉบับสมบูรณ์) =================
+    function updatePrintRoomCheckboxes() {
+      const level = document.getElementById('printLevel').value; const container = document.getElementById('roomCheckboxArea'); container.innerHTML = '';
+      [...new Set(studentData.filter(s => s[0] === level).map(s => s[1]))].sort((a,b)=>a-b).forEach(room => { container.innerHTML += `<div class="form-check"><input class="form-check-input room-cb border-secondary" type="checkbox" value="${room}" id="cb_${room}"><label class="form-check-label fw-medium" for="cb_${room}">ห้อง ${room}</label></div>`; });
+    }
+    function selectAllRooms(isSelect) { document.querySelectorAll('.room-cb').forEach(cb => cb.checked = isSelect); }
+    
+    function printSelectedRooms() {
+      const level = document.getElementById('printLevel').value, weekNum = parseInt(document.getElementById('printWeekSelect').value);
+      const selectedRooms = Array.from(document.querySelectorAll('.room-cb:checked')).map(cb => cb.value);
+      if(selectedRooms.length === 0) { Swal.fire({icon:'warning', title:'โปรดเลือกห้อง'}); return; }
+      
+      let baseDate = new Date(2026, 4, 11); baseDate.setDate(baseDate.getDate() + (weekNum - 1) * 7);
+      let friday = new Date(baseDate); friday.setDate(friday.getDate() + 4);
+      let m1 = baseDate.getMonth(), m2 = friday.getMonth(), y1 = baseDate.getFullYear() + 543, y2 = friday.getFullYear() + 543;
+      
+      // 💡 เปลี่ยนกลับมาใช้ชื่อเดือนเต็ม
+      let thMonthsFull = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+      
+      // 💡 ฟอร์แมตวันที่ให้ตรงตามรูปแบบเป๊ะๆ (มีเว้นวรรค หน้า-หลัง ขีด)
+      let dateText = (m1===m2)?`${baseDate.getDate()} - ${friday.getDate()} เดือน ${thMonthsFull[m2]} พ.ศ. ${y2}`:
+                     (y1===y2)?`${baseDate.getDate()} เดือน ${thMonthsFull[m1]} - ${friday.getDate()} เดือน ${thMonthsFull[m2]} พ.ศ. ${y2}`:
+                               `${baseDate.getDate()} เดือน ${thMonthsFull[m1]} พ.ศ. ${y1} - ${friday.getDate()} เดือน ${thMonthsFull[m2]} พ.ศ. ${y2}`;
+
+      // 💡 ฟอร์แมตระดับชั้นให้เป็นคำเต็ม
+      let formattedLevel = String(level).includes("ม.") ? "มัธยมศึกษาปีที่ " + level.replace("ม.", "") : level;
+
+      let allPagesHtml = '';
+      selectedRooms.forEach((room) => {
+        let studentsInRoom = studentData.filter(s => s[0] === level && String(s[1]) === String(room));
+        let rowsHtml = ''; let maxRows = Math.max(40, studentsInRoom.length);
+        let teacherName = teacherMap[`${level}_${room}`] || ".........................................";
+        for (let i = 0; i < maxRows; i++) {
+          let s = studentsInRoom[i] || []; let studentNum = s[2] ? s[2] : (i + 1);
+          let cellsHtml = ''; for(let j=1; j<=42; j++) { let c = (j<=35)?'period-cell':''; if(j%7===0 && j<=35) c+=' day-end'; cellsHtml += `<td class="${c.trim()}"></td>`; }
+          rowsHtml += `<tr class="student-row${((i+1)%5===0)?' group-divider':''}"><td style="font-size:7.5pt;">${studentNum}</td><td class="name-col">${s[3]||''}</td>${cellsHtml}</tr>`;
+        }
+        let subjectThs = '', teacherSigTds = '';
+        for (let j=1; j<=35; j++) { let c = 'subject-cell'+(j%7===0?' day-end':''); subjectThs += `<th class="${c}"></th>`; teacherSigTds += `<td class="${c}"></td>`; }
+        
+        // 💡 คืนชีพหัวกระดาษและคำชี้แจงฉบับเต็ม
+        allPagesHtml += `
+        <div class="page-wrapper">
+          <div class="content-wrapper">
+            <div class="header-container">
+              <img src="${LOGO_URL}" class="header-logo" onerror="this.style.display='none'">
+              <div class="header">
+                <h2>แบบบันทึกการเข้าเรียนรายวิชา โรงเรียนทุ่งเสลี่ยมชนูปถัมภ์ ภาคเรียนที่ 1 ปีการศึกษา 2569</h2>
+                <p>สัปดาห์ที่ ${weekNum} ระหว่าง วันที่ ${dateText}</p>
+                <p>ระดับชั้น ${formattedLevel} ห้อง ${room} ครูที่ปรึกษา: ${teacherName}</p>
+              </div>
+            </div>
+            <div class="instruction-text"><b>คำชี้แจง:</b> ให้ท่านเติมอักษรต่อไปนี้ลงในช่องที่นักเรียนไม่เข้าเรียน ก = กิจกรรม, ส = สาย, ข = ขาดเรียน, ล = ลากิจ, ป = ลาป่วย, ด = โดดเรียน</div>
+            <table>
+              <thead>
+                <tr><th rowspan="2" class="num-col"><div class="v-text">เลขที่</div></th><th rowspan="2" class="name-col" style="text-align:center;">ชื่อ - นามสกุล</th><th colspan="7" class="day-end">จันทร์</th><th colspan="7" class="day-end">อังคาร</th><th colspan="7" class="day-end">พุธ</th><th colspan="7" class="day-end">พฤหัสบดี</th><th colspan="7" class="day-end">ศุกร์</th><th colspan="7" style="line-height:1.2; padding:2px 0;">เวลาเรียนเต็ม<div style="margin:6px 0;">.........................</div>คาบต่อสัปดาห์</th></tr>
+                <tr>${Array(5).fill('<th class="period-col">1</th><th class="period-col">2</th><th class="period-col">3</th><th class="period-col">4</th><th class="period-col">5</th><th class="period-col">6</th><th class="period-col day-end">7</th>').join('')}<th class="sum-col" rowspan="2"><div class="v-text">มา</div></th><th class="sum-col" rowspan="2"><div class="v-text">กิจกรรม</div></th><th class="sum-col" rowspan="2"><div class="v-text">สาย</div></th><th class="sum-col" rowspan="2"><div class="v-text">ขาด</div></th><th class="sum-col" rowspan="2"><div class="v-text">ลากิจ</div></th><th class="sum-col" rowspan="2"><div class="v-text">ลาป่วย</div></th><th class="sum-col" rowspan="2"><div class="v-text">โดด</div></th></tr>
+                <tr class="subject-row"><th colspan="2" style="text-align:right; padding-right:5px;">รหัสวิชา</th>${subjectThs}</tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+                <tr class="sig-row"><td colspan="2" class="teacher-sig-cell">ลายมือชื่อครูประจำวิชา</td>${teacherSigTds}<td colspan="7" rowspan="2" style="vertical-align:bottom; padding-bottom:5px;" class="leader-text-8-5pt">(.........................................)<br>หัวหน้าห้อง</td></tr>
+                <tr><td colspan="2" class="advisor-sig-cell">ลายมือชื่อครูที่ปรึกษา</td>${Array(5).fill('<td colspan="7" class="day-end"></td>').join('')}</tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="signature-section">
+            <div style="width: 45%;"><div class="sign-space"></div><p>(นายปัญญสิษฐ พรมขำ)</p><p>ผู้รวบรวมสถิติ</p></div>
+            <div style="width: 45%;"><div class="sign-space"></div><p>(นางสาววิลาวัณย์ อารัญ)</p><p>รองผู้อำนวยการกลุ่มบริหารวิชาการ</p></div>
+          </div>
+        </div>`;
+      });
+      
+      let win = window.open('', '_blank'); 
+      win.document.write(`<!DOCTYPE html><html><head><title>พิมพ์แบบบันทึก</title><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@200;400;700&display=swap" rel="stylesheet"><style>@page { size: A4 portrait; margin: 0.6cm 0.5cm 0.4cm 0.8cm; } body { font-family: 'Sarabun', sans-serif; font-weight: 200; margin: 0; color: black; line-height: 1.1; } .page-wrapper { display: flex; flex-direction: column; min-height: 98vh; page-break-after: always; box-sizing: border-box; } .content-wrapper { flex-grow: 1; } .header-container { position: relative; text-align: center; margin-bottom: 2px; min-height: 52px; padding-top: 4px; } .header-logo { position: absolute; left: 0px; top: 0px; height: 45px; } .header { padding: 0 45px; } .header h2 { margin: 0; font-size: 12pt; font-weight: 400; padding-top: 0; letter-spacing: -0.3px; white-space: nowrap; } .header p { margin: 1px 0 0 0; font-size: 12pt; font-weight: 200; } .instruction-text { text-align: left; font-size: 8.5pt; margin: 2px 0 3px 0; } table { width: 100%; border-collapse: collapse; margin-bottom: 2px; table-layout: fixed; } th, td { border: 0.25px solid black; padding: 0px 1px; text-align: center; vertical-align: middle; height: 13px; overflow: hidden; } .period-col, .subject-cell, .period-cell { border-left: 0.5px solid black !important; border-right: 0.5px solid black !important; } .day-end { border-right: 1.5px solid black !important; } .student-row td { border-top: 0.25px dotted black !important; border-bottom: 0.25px dotted black !important; } .student-row:first-child td { border-top: 0.25px solid black !important; } .group-divider td { border-bottom: 0.25px solid black !important; } .sig-row td { border-top: 0.25px solid black !important; } thead th { background-color: #f2f2f2 !important; -webkit-print-color-adjust: exact; color-adjust: exact; font-size: 10pt !important; font-weight: 400 !important; } .num-col { width: 3%; font-size: 7pt;} .name-col { text-align: left; width: 13%; padding-left: 3px; white-space: nowrap; font-size: 8pt; text-overflow: ellipsis; } .period-col, .sum-col { width: 2%; font-size: 6pt;} .sum-col { font-size: 7pt; } .v-text { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; white-space: nowrap; } .subject-row th { height: 60px !important; font-size: 7pt;} .teacher-sig-cell { height: 60px !important; font-size: 8.5pt; } .advisor-sig-cell { height: 38px !important; font-size: 8.5pt; } .signature-section { display: flex; justify-content: space-around; margin-top: auto; padding-bottom: 5px; text-align: center; font-size: 10px !important; font-weight: 200 !important;} .signature-section p { margin: 1px 0; } .leader-text-8-5pt { font-size: 8.5pt !important; line-height: 1.3; } .sign-space { height: 30px; }</style></head><body onload="setTimeout(function(){window.print();},500)">${allPagesHtml}<`+`/body><`+`/html>`); 
+      win.document.close();
+    }
+
+    // ================= 📋 ระบบเช็ครับ-ส่งเอกสาร =================
+    function setAppMode(mode, isInitial = false) {
+      appMode = mode; if (!isInitial) populateWeekDropdowns(); switchTrackingView(trackingView); 
+    }
+
+    function switchTrackingView(view) {
+      trackingView = view;
+      ['check', 'report', 'message'].forEach(v => {
+        const btn = document.getElementById(`btn${v.charAt(0).toUpperCase() + v.slice(1)}`);
+        if (view === v) { btn.classList.remove('inactive'); btn.classList.add('active-primary'); } else { btn.classList.remove('active-primary'); btn.classList.add('inactive'); }
+        document.getElementById(`${v}Container`).style.display = (view === v) ? 'block' : 'none';
+      });
+      renderTrackingView();
+    }
+
+    function renderTrackingView() {
+      if(trackingView === 'check') renderData(); else if(trackingView === 'report') renderReport(); else renderMessage();
+    }
+
+    function isCellChecked(val) { return val === true || val === 'TRUE' || (typeof val === 'string' && val !== 'FALSE' && val.trim() !== ''); }
+    
+    function submitAll(level) {
+      const col = parseInt(document.getElementById('trackWeekSelect').value); let gData = (appMode === 'send') ? globalDataSend : globalDataReceive; let levelRows = gData.map((row, i) => ({row, i})).filter(item => String(item.row[0]).includes(level));
+      if (!levelRows.every(item => isCellChecked(item.row[col]))) {
+        const ts = new Date().toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.';
+        levelRows.forEach(item => { if (!isCellChecked(item.row[col])) { gData[item.i][col] = ts; fetch(WEB_APP_URL, { method: 'POST', body: JSON.stringify({ rowIndex: item.i, colIndex: col, isChecked: true, timestamp: ts, mode: appMode }) }); } }); renderData(); 
+      } else {
+        Swal.fire({ title:'ล้างข้อมูลเช็คครบ?', icon:'warning', showCancelButton:true, confirmButtonText: 'ล้างข้อมูล', confirmButtonColor: '#dc3545' }).then((res) => {
+          if (res.isConfirmed) { levelRows.forEach(item => { gData[item.i][col] = 'FALSE'; fetch(WEB_APP_URL, { method: 'POST', body: JSON.stringify({ rowIndex: item.i, colIndex: col, isChecked: false, timestamp: '', mode: appMode }) }); }); renderData(); }
+        });
+      }
+    }
+
+    function renderData() {
+      const c = document.getElementById('checkContainer'), col = parseInt(document.getElementById('trackWeekSelect').value), lvl = document.getElementById('trackLevelSelect').value; c.innerHTML = '';
+      let gData = (appMode === 'send') ? globalDataSend : globalDataReceive; let mData = gData.map((row, i) => ({ row, i })); if (lvl !== 'all') mData = mData.filter(item => String(item.row[0]).includes(lvl));
+      if (mData.length === 0) return c.innerHTML = `<div class="alert alert-light text-center border shadow-sm rounded-4 text-muted py-4">📭 ไม่มีตารางรับส่งในสัปดาห์นี้</div>`;
+      let spans = new Array(mData.length).fill(1), count = 1;
+      for (let i = mData.length - 1; i >= 0; i--) { if (i > 0 && mData[i].row[0] === mData[i-1].row[0] && mData[i].row[1] === mData[i-1].row[1]) { count++; spans[i] = 0; } else { spans[i] = count; count = 1; } }
+      let cLevel = '', html = ''; const tCls = appMode === 'send' ? 'bg-success' : 'bg-primary';
+      mData.forEach((item, idx) => {
+        const r = item.row, oIdx = item.i, isC = isCellChecked(r[col]), isO = r[2] === "ภาพรวมทั้งห้อง";
+        if(r[0] !== cLevel) { if (cLevel !== '') html += `</tbody></table></div></div>`; cLevel = r[0]; html += `<div class="modern-card p-0 overflow-hidden mb-4 border"><div class="d-flex justify-content-between align-items-center ${tCls} text-white p-3"><h5 class="m-0 fw-bold">🎓 ${cLevel.replace(/\*\*/g, '').trim()}</h5><button class="btn btn-light btn-sm text-dark fw-bold rounded-pill shadow-sm px-3" onclick="submitAll('${cLevel.replace(/\*\*/g, '').trim()}')">✅ เช็คครบ</button></div><div class="table-responsive"><table class="table table-hover align-middle bg-white m-0"><tbody>`; }
+        html += `<tr class="${isO?'bg-light':''}">`;
+        if (spans[idx] > 0) html += `<td class="text-center fw-bold text-primary border-end" style="width:15%; background-color:#fcfcfc;" rowspan="${spans[idx]}">ห้อง ${r[1]}</td>`;
+        html += `<td style="padding-left:15px !important;">${isO?`<span class="fw-bold text-dark">📌 สรุปภาพรวม</span>`:`<span class="text-secondary">${r[2]}</span>`}</td><td class="text-center" style="width:25%;"><div class="form-check form-switch d-flex justify-content-center m-0"><input class="form-check-input" type="checkbox" ${isC?'checked':''} onchange="toggleStatus(this, ${oIdx}, ${col}, 't-${oIdx}')"></div><div id="t-${oIdx}" class="time-stamp">${isC?'✅ '+r[col]:''}</div></td></tr>`;
+      });
+      c.innerHTML = html + `</tbody></table></div></div>`;
+    }
+
+    function toggleStatus(cb, idx, col, tId) {
+      cb.disabled = true; const isC = cb.checked, ts = isC ? new Date().toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.' : 'FALSE';
+      document.getElementById(tId).innerHTML = isC ? '✅ '+ts : ''; 
+      if(appMode==='send') globalDataSend[idx][col] = ts; else globalDataReceive[idx][col] = ts;
+      fetch(WEB_APP_URL, { method: 'POST', body: JSON.stringify({ rowIndex: idx, colIndex: col, isChecked: isC, timestamp: ts, mode: appMode }) }).then(() => cb.disabled = false);
+    }
+
+    function renderReport() {
+      const c = document.getElementById('reportContainer'), col = parseInt(document.getElementById('trackWeekSelect').value), lvl = document.getElementById('trackLevelSelect').value; c.innerHTML = '';
+      let gData = (appMode === 'send') ? globalDataSend : globalDataReceive; let miss = gData.filter(row => !isCellChecked(row[col])); if (lvl !== 'all') miss = miss.filter(row => String(row[0]).includes(lvl));
+      if (miss.length === 0) return c.innerHTML = `<div class="alert alert-success border-0 shadow-sm rounded-4 text-center py-4"><span class="fs-1 d-block mb-2">🎉</span><b class="fs-5">ยอดเยี่ยม! รวบรวมงานครบ 100%</b></div>`;
+      let html = `<div class="modern-card p-0 overflow-hidden"><div class="bg-danger text-white p-3 text-center"><h5 class="m-0 fw-bold">⚠️ งานค้างอีก ${miss.length} รายการ</h5></div><div class="table-responsive"><table class="table table-hover align-middle m-0"><tbody>`;
+      miss.forEach(row => html += `<tr><td class="fw-bold text-center border-end" style="width:20%; background-color:#fafafa;">${row[0].replace(/\*\*/g, '')}</td><td class="text-center fw-medium text-danger" style="width:20%;">ห้อง ${row[1]}</td><td class="text-start px-4">${row[2]}</td></tr>`); c.innerHTML = html + `</tbody></table></div></div>`;
+    }
+
+    function renderMessage() {
+      const c = document.getElementById('messageContainer'), col = parseInt(document.getElementById('trackWeekSelect').value), wTxt = document.getElementById('trackWeekSelect').options[document.getElementById('trackWeekSelect').selectedIndex].text; c.innerHTML = '';
+      let gData = (appMode === 'send') ? globalDataSend : globalDataReceive; let miss = gData.filter(row => !isCellChecked(row[col]));
+      if (miss.length === 0) return c.innerHTML = `<div class="text-center py-4"><span class="fs-1">🙌</span><h5 class="mt-2 text-success fw-bold">ไม่มีงานค้างเลยครับ</h5></div>`;
+      let list = ''; miss.forEach(row => list += `• ${row[0].replace(/\*\*/g, '').trim()} ห้อง ${row[1]} (${row[2]})\n`);
+      let msg = appMode === 'send' ? `🚨 *แจ้งติดตามเอกสาร* (สัปดาห์ที่ ${parseInt(col)-2})\n\nยังมีห้องค้างส่งใบเช็คชื่อดังนี้ครับ:\n${list}\nรบกวนนำส่งด้วยนะครับ 🙏` : `📢 *แจ้งรับเอกสาร* (สัปดาห์ที่ ${parseInt(col)-2})\n\nยังมีห้องค้างรับใบเช็คชื่อดังนี้ครับ:\n${list}\nมารับที่ห้องวิชาการได้เลยครับ 🙏`;
+      c.innerHTML = `<div class="text-center mb-3"><span class="fs-2">📣</span><h5 class="fw-bold text-primary mt-2">ข้อความพร้อมส่งไลน์</h5></div><textarea id="lMsg" class="form-control bg-light mb-3 p-3 rounded-4 border-0" readonly rows="8">${msg}</textarea><button class="btn btn-primary w-100 py-3 rounded-pill fw-bold fs-5 shadow-sm" onclick="document.getElementById('lMsg').select(); document.execCommand('copy'); Swal.fire({icon:'success', title:'ก๊อปปี้แล้ว!', timer:1500, showConfirmButton:false});">📋 คัดลอกข้อความ</button>`;
+    }
+  </script>
+</body>
+</html>
