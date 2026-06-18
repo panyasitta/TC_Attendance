@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>ระบบจัดการแบบบันทึกเข้าเรียน (V55 - Perfect Header)</title>
+  <title>ระบบจัดการแบบบันทึกเข้าเรียน (V56 - Full Autosave Build)</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@200;300;400;500;600;700&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
@@ -25,42 +25,88 @@
 
     /* 🗂️ แท็บนำทางแบบแคปซูล */
     .nav-pill-container { background: white; border-radius: 50px; padding: 5px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid #e9ecef; display: flex; gap: 5px; }
-    .nav-pill-btn { border-radius: 40px !important; font-weight: 600; border: none !important; padding: 10px 15px; transition: all 0.2s; flex: 1; font-size: 12pt;}
+    .nav-pill-btn { border-radius: 40px !important; font-weight: 600; border: none !important; padding: 10px 15px; transition: all 0.2s; flex: 1; font-size: 11pt;}
     .nav-pill-btn.active-primary { background-color: #0d6efd; color: white; box-shadow: 0 4px 10px rgba(13, 110, 253, 0.2); }
     .nav-pill-btn.inactive { background-color: transparent; color: #495057; }
     .nav-pill-btn.inactive:hover { background-color: #f8f9fa; }
 
     /* 📊 ตารางและส่วนแสดงผล */
     .table-container { background: white; border-radius: 15px; padding: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.03); border: 1px solid #f0f0f0; overflow-x: auto; }
-    th { background-color: #f8f9fa !important; vertical-align: middle; text-align: center; white-space: nowrap; font-size: 11pt; color: #444;}
+    th { background-color: #f8f9fa !important; vertical-align: middle; text-align: center; white-space: nowrap; font-size: 11pt; color: #444; background-clip: padding-box;}
     td { vertical-align: middle; padding: 10px !important; font-size: 11pt; }
-    .room-cell { background-color: #f8f9fa; text-align: center; border-right: 2px solid #dee2e6 !important; font-weight: 700; color: #0d6efd;}
     
-    /* 🎛️ สวิตช์เช็คชื่อ */
-    .form-switch .form-check-input { width: 3em; height: 1.5em; cursor: pointer; border-radius: 2em; }
-    .form-switch .form-check-input:checked { background-color: #198754; border-color: #198754; }
-    .time-stamp { font-size: 9.5pt; color: #198754; margin-top: 6px; text-align: center; font-weight: 500; }
+    .bg-monday { background-color: #fff4bd !important; } 
+    .bg-tuesday { background-color: #fce4ec !important; } 
+    .bg-wednesday { background-color: #e8f5e9 !important; } 
+    .bg-thursday { background-color: #fff3e0 !important; } 
+    .bg-friday { background-color: #e3f2fd !important; } 
+    
+    .period-input { transition: all 0.15s ease-in-out; cursor: text; width: 26px !important; height: 28px !important; margin: 3px auto !important; background-color: rgba(255, 255, 255, 0.65) !important; border: 1px solid rgba(0, 0, 0, 0.15) !important; border-radius: 4px !important; box-shadow: inset 0 1px 2px rgba(0,0,0,0.05) !important; font-weight: 700; font-size: 11pt; display: block; }
+    .period-input:disabled { background-color: rgba(0, 0, 0, 0.05) !important; border-color: rgba(0, 0, 0, 0.05) !important; box-shadow: none !important; cursor: not-allowed; }
+    .period-input:focus { transform: scale(1.25); z-index: 50; position: relative; box-shadow: 0 5px 15px rgba(0,0,0,0.15) !important; border-radius: 6px !important; background-color: #fff !important; border: 2px solid #0d6efd !important; outline: none !important; }
 
-    /* ส่วนอื่นๆ */
-    .copy-box { background-color: #f8f9fa; border-left: 5px solid #ffc107; padding: 15px; border-radius: 12px; }
-    textarea.msg-area { width: 100%; border: none; background: transparent; resize: none; font-size: 12pt; height: 30vh; outline: none; }
+    /* เส้นคั่นตารางธีมสีฟ้า */
+    .day-divider { border-right: 2px solid #0d6efd !important; }
+    .row-divider td { border-bottom: 2px solid #0d6efd !important; }
+    .sum-cell { background-color: #f8f9fa; font-weight: 700; font-size: 10pt; vertical-align: middle; transition: background-color 0.3s; }
+    .sum-header { background-color: #dbeaff !important; font-weight: 700 !important; }
+    .sum-border-left { border-left: 2px solid #0d6efd !important; }
+    .sum-border-right { border-right: 2px solid #0d6efd !important; }
+    .sum-border-top { border-top: 2px solid #0d6efd !important; }
+    .sum-border-bottom { border-bottom: 2px solid #0d6efd !important; }
+
+    /* 💡 กล่องไฟสถานะ Autosave & แอนิเมชันกระพริบเตือนสีส้ม */
+    .save-indicator { font-size: 10pt; font-weight: 600; padding: 6px 15px; border-radius: 50px; transition: all 0.3s ease; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    
+    @keyframes pulse-orange {
+      0% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0.6); transform: scale(1); }
+      50% { box-shadow: 0 0 0 10px rgba(255, 193, 7, 0); transform: scale(1.03); }
+      100% { box-shadow: 0 0 0 0 rgba(255, 193, 7, 0); transform: scale(1); }
+    }
+    .status-blinking { animation: pulse-orange 1.5s infinite; }
+
+    /* 📈 แดชบอร์ดการ์ด */
+    .stat-card { border-radius: 15px; padding: 20px; color: white; display: flex; flex-direction: column; justify-content: center; box-shadow: 0 8px 15px rgba(0,0,0,0.1); }
+    .stat-card h3 { font-size: 2.5rem; font-weight: 700; margin: 0; }
+    .stat-card span { font-size: 1.1rem; opacity: 0.9; }
+
     .filter-card { background: white; border-radius: 15px; padding: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); margin-bottom: 20px; }
     .form-select { border-radius: 10px; border: 1px solid #dee2e6; font-weight: 500;}
     .form-select:focus { border-color: #0d6efd; box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.15); }
     .mode-toggle label { border-radius: 10px; font-weight: 600; padding: 8px 20px;}
     .room-cb-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 12px; }
+
+    /* 🖨️ โหมดการพิมพ์ */
+    .memo-container { display: none; } 
+    @media print {
+      body { background-color: white !important; font-size: 14pt !important; color: black !important; margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .no-print { display: none !important; }
+      .container-app { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+      
+      .memo-container { display: block !important; width: 100%; max-width: 21cm; margin: 0 auto; padding: 1cm 1.5cm; line-height: 1.6; font-family: 'Sarabun', sans-serif; page-break-after: always; break-after: page; }
+      .memo-header { text-align: center; font-size: 26pt; font-weight: bold; margin-bottom: 20px; }
+      .memo-line { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 16pt;}
+      .memo-line b { font-weight: bold; }
+      .memo-indent { text-indent: 2.5cm; margin-bottom: 12px; text-align: justify; }
+      .memo-list { margin-left: 1cm; margin-bottom: 6px; }
+      .memo-sign { margin-top: 2.5cm; text-align: right; margin-right: 1.5cm; }
+
+      #dashboardContent { display: block !important; margin-top: 0px !important; }
+      .stat-card { -webkit-print-color-adjust: exact; print-color-adjust: exact; break-inside: avoid; margin-bottom: 15px !important; }
+      .modern-card, .table-container { box-shadow: none !important; border: 1px solid #dee2e6 !important; break-inside: avoid; margin-bottom: 20px !important; }
+    }
   </style>
 </head>
 <body>
 
-  <div class="container-app" id="mainMenu">
+  <div class="container-app no-print" id="mainMenu">
     <div class="modern-card text-center text-md-start d-md-flex align-items-center justify-content-between mb-4 bg-white">
       <div>
-        <h2 class="text-primary fw-bold mb-1">ระบบบันทึกเข้าเรียน (TC Attendance)</h2>
+        <h2 class="text-primary fw-bold mb-1">ระบบจัดการแบบบันทึกเข้าเรียน (TC Attendance)</h2>
         <h5 class="text-secondary mb-0">โรงเรียนทุ่งเสลี่ยมชนูปถัมภ์</h5>
       </div>
       <div class="mt-3 mt-md-0">
-        <span class="badge bg-light text-dark border p-2 px-3 rounded-pill shadow-sm"><span style="font-size: 1.2rem;">👨‍🏫</span> สถิติวิชาการ V55 (Core)</span>
+        <span class="badge bg-light text-dark border p-2 px-3 rounded-pill shadow-sm"><span style="font-size: 1.2rem;">👨‍🏫</span> สถิติวิชาการ V56</span>
       </div>
     </div>
     
@@ -70,24 +116,33 @@
     </div>
 
     <div class="row g-4" id="menuButtons" style="display: none;">
-      <div class="col-12 col-md-6">
+      <div class="col-6 col-md-3">
         <button class="btn menu-btn secondary w-100" onclick="openApp('printApp')">
-          <div class="menu-icon">🖨️</div><span>พิมพ์แบบบันทึก (A4)</span>
+          <div class="menu-icon">🖨️</div><span style="font-size: 14pt;">พิมพ์แบบบันทึก</span>
         </button>
       </div>
-      <div class="col-12 col-md-6">
+      <div class="col-6 col-md-3">
         <button class="btn menu-btn primary w-100" onclick="promptLogin('trackingApp')">
-          <div class="menu-icon">📋</div><span>ระบบเช็ครับ-ส่งเอกสาร</span>
+          <div class="menu-icon">📋</div><span style="font-size: 14pt;">รับ-ส่งเอกสาร</span>
+        </button>
+      </div>
+      <div class="col-6 col-md-3">
+        <button class="btn menu-btn text-white w-100" style="background: linear-gradient(135deg, #198754, #157347); box-shadow: 0 8px 20px rgba(25, 135, 84, 0.3);" onclick="openApp('periodInputApp')">
+          <div class="menu-icon">✍️</div><span style="font-size: 14pt;">บันทึกสถิติรายคาบ</span>
+        </button>
+      </div>
+      <div class="col-6 col-md-3">
+        <button class="btn menu-btn text-white w-100" style="background: linear-gradient(135deg, #6f42c1, #4e2a84); box-shadow: 0 8px 20px rgba(111, 66, 193, 0.3);" onclick="openApp('dashboardApp')">
+          <div class="menu-icon">📊</div><span style="font-size: 14pt;">รายงานสถิติ</span>
         </button>
       </div>
     </div>
   </div>
 
-  <div class="container-app" id="printApp" style="display: none;">
+  <div class="container-app no-print" id="printApp" style="display: none;">
     <button class="btn btn-light bg-white border shadow-sm rounded-pill fw-bold mb-3 px-4" onclick="goToMenu()">⬅️ กลับหน้าหลัก</button>
     <div class="modern-card">
       <div class="text-center mb-4"><span class="fs-1">𖖨️</span><h4 class="fw-bold mt-2">พิมพ์แบบบันทึกการเข้าเรียน</h4></div>
-      <hr class="text-muted opacity-25">
       <div class="row g-3 mb-4">
         <div class="col-md-6">
           <label class="form-label fw-bold text-primary">📅 เลือกสัปดาห์</label>
@@ -113,12 +168,11 @@
     </div>
   </div>
 
-  <div class="container-app" id="trackingApp" style="display: none;">
+  <div class="container-app no-print" id="trackingApp" style="display: none;">
     <div class="d-flex justify-content-between align-items-center mb-3">
       <button class="btn btn-light bg-white border shadow-sm rounded-pill fw-bold px-4" onclick="goToMenu()">⬅️ กลับหน้าหลัก</button>
       <h4 class="text-primary m-0 fw-bold">📋 ระบบเช็ครับ-ส่งเอกสาร</h4>
     </div>
-    
     <div class="d-flex justify-content-center mb-3 mode-toggle">
       <div class="btn-group shadow-sm bg-white p-1 rounded-4" role="group">
         <input type="radio" class="btn-check" name="appMode" id="modeReceive" autocomplete="off" onchange="setAppMode('receive')">
@@ -127,51 +181,177 @@
         <label class="btn btn-outline-success border-0" for="modeSend">📤 เช็คส่ง (ใบเก่า)</label>
       </div>
     </div>
-
     <div class="nav-pill-container mb-3 w-100">
       <button class="nav-pill-btn active-primary" id="btnCheck" onclick="switchTrackingView('check')">📝 บันทึกห้อง</button>
-      <button class="nav-pill-btn inactive" id="btnReport" onclick="switchTrackingView('report')">📊 ค้างงาน</button>
+      <button class="nav-pill-btn inactive" id="btnReport" onclick="switchTrackingView('report')">📊 ค้างกระดาษ</button>
       <button class="nav-pill-btn inactive" id="btnMessage" onclick="switchTrackingView('message')">💬 ตามงาน</button>
     </div>
-
     <div class="filter-card row g-3">
       <div class="col-12 col-md-6">
-        <label class="form-label text-muted m-0 small fw-bold">สัปดาห์</label>
         <select class="form-select border-0 bg-light" id="trackWeekSelect" onchange="renderTrackingView()"></select>
       </div>
       <div class="col-12 col-md-6">
-        <label class="form-label text-muted m-0 small fw-bold">ระดับชั้น</label>
         <select class="form-select border-0 bg-light" id="trackLevelSelect" onchange="renderTrackingView()">
           <option value="all">ทุกระดับชั้น</option><option value="ม.1">ม.1</option><option value="ม.2">ม.2</option>
           <option value="ม.3">ม.3</option><option value="ม.4">ม.4</option><option value="ม.5">ม.5</option><option value="ม.6">ม.6</option>
         </select>
       </div>
     </div>
-    
     <div id="checkContainer" class="table-container"></div>
     <div id="reportContainer" style="display:none;" class="table-container"></div>
     <div id="messageContainer" style="display:none;" class="modern-card"></div>
   </div>
 
+  <div class="container-app no-print" id="periodInputApp" style="display: none; max-width: 100% !important;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <button class="btn btn-light bg-white border shadow-sm rounded-pill fw-bold px-4" onclick="goToMenu()">⬅️ กลับหน้าหลัก</button>
+      <h4 class="text-success m-0 fw-bold">✍️ บันทึกสถิติการเข้าเรียนรายคาบ</h4>
+      <div class="d-flex gap-2">
+        <button class="btn btn-outline-primary rounded-pill fw-bold px-3 bg-white shadow-sm" onclick="checkMissingPeriodData()">🔍 เช็คห้องค้าง</button>
+        <button class="btn btn-success rounded-pill fw-bold px-4 shadow-sm" onclick="savePeriodData(false)">💾 บันทึกข้อมูล</button>
+      </div>
+    </div>
+
+    <div class="modern-card p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+          <div class="fw-bold text-success">ตั้งค่าสัปดาห์และห้องเรียน</div>
+          <div id="autosaveIndicator" class="save-indicator bg-light text-secondary border">
+             <span style="font-size: 14px;">🟢</span> ข้อมูลเป็นปัจจุบัน
+          </div>
+      </div>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <select class="form-select" id="inputWeekSelect" onchange="renderInputTable()"></select>
+        </div>
+        <div class="col-md-4">
+          <select class="form-select" id="inputLevelSelect" onchange="updateInputRoomDropdown()">
+            <option value="ม.1">ม.1</option>
+            <option value="ม.2">ม.2</option>
+            <option value="ม.3">ม.3</option>
+            <option value="ม.4">ม.4</option>
+            <option value="ม.5">ม.5</option>
+            <option value="ม.6">ม.6</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <select class="form-select" id="inputRoomSelect" onchange="renderInputTable()"></select>
+        </div>
+      </div>
+      <div class="mt-3 pt-2 border-top d-flex justify-content-end align-items-center">
+        <span class="fw-medium text-dark" style="font-size: 11.5pt;">👨‍🏫 ครูที่ปรึกษา: <span id="advisorNameDisplay" class="fw-bold text-primary">กำลังโหลด...</span></span>
+      </div>
+    </div>
+
+    <div class="table-container p-0 border-0 shadow-sm mb-3" style="max-height: 60vh; overflow: auto; border-radius: 12px; border: 1px solid #dee2e6 !important;" onscroll="document.getElementById('quickOptionsPopup').style.display = 'none';">
+      <div id="quickOptionsPopup" class="position-fixed shadow-lg rounded-3 bg-white p-1" style="display: none; z-index: 1060; transform: translateX(-50%); border: 1px solid #dee2e6;">
+        <div class="btn-group btn-group-sm" role="group">
+          <button type="button" class="btn btn-light text-success fw-bold px-2" onmousedown="event.preventDefault(); setQuickOption('ก')">ก</button>
+          <button type="button" class="btn btn-light text-primary fw-bold px-2" onmousedown="event.preventDefault(); setQuickOption('ส')">ส</button>
+          <button type="button" class="btn btn-light text-danger fw-bold px-2" onmousedown="event.preventDefault(); setQuickOption('ข')">ข</button>
+          <button type="button" class="btn btn-light text-warning fw-bold px-2" onmousedown="event.preventDefault(); setQuickOption('ล')">ล</button>
+          <button type="button" class="btn btn-light text-warning fw-bold px-2" onmousedown="event.preventDefault(); setQuickOption('ป')">ป</button>
+          <button type="button" class="btn btn-light text-danger fw-bold px-2" onmousedown="event.preventDefault(); setQuickOption('ด')">ด</button>
+          <button type="button" class="btn btn-light border-start text-secondary fw-bold px-2" onmousedown="event.preventDefault(); setQuickOption('')"><span style="font-size: 8pt;">ลบ</span></button>
+        </div>
+        <div class="position-absolute" style="bottom: -6px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 6px solid #dee2e6;"></div>
+        <div class="position-absolute" style="bottom: -5px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 5px solid #fff;"></div>
+      </div>
+
+      <table class="table table-bordered table-hover align-middle text-center m-0" style="min-width: 1400px; font-size: 10pt;">
+        <thead class="table-light position-sticky" id="periodInputTableHead" style="top: -1px; z-index: 60; box-shadow: 0 4px 8px rgba(0,0,0,0.08);"></thead>
+        <tbody id="periodInputTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="container-app" id="dashboardApp" style="display: none;">
+    <div class="memo-container" id="memoPrintArea"></div>
+
+    <div id="dashboardContent">
+      <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+        <button class="btn btn-light bg-white border shadow-sm rounded-pill fw-bold px-4" onclick="goToMenu()">⬅️ กลับหน้าหลัก</button>
+        <button class="btn btn-primary rounded-pill fw-bold px-4 shadow-sm" onclick="window.print()">🖨️ พิมพ์รายงาน (2 หน้า)</button>
+      </div>
+
+      <div class="text-center mb-4 no-print">
+        <h3 class="fw-bold text-dark mb-1">รายงานสถิติการเข้าเรียนระดับโรงเรียน</h3>
+        <h5 class="text-muted" id="dashReportTitle">ประจำสัปดาห์ที่...</h5>
+      </div>
+
+      <div class="filter-card text-center mb-4 no-print">
+        <label class="form-label fw-bold text-primary mb-2">📅 เลือกสัปดาห์ที่ต้องการดูสถิติภาพรวม</label>
+        <select class="form-select form-select-lg mx-auto w-50" id="dashWeekSelect" onchange="renderDashboard()"></select>
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-4">
+          <div class="stat-card" style="background: linear-gradient(135deg, #0d6efd, #0b5ed7);">
+            <span>อัตราการเข้าเรียนรวม</span><h3 id="dashOverallPercent">0.00%</h3>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="stat-card" style="background: linear-gradient(135deg, #198754, #157347);">
+            <span>ห้องที่ส่งแบบบันทึกแล้ว</span><h3 id="dashCompletedRooms">0/0</h3>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="stat-card" style="background: linear-gradient(135deg, #dc3545, #b02a37);">
+            <span>ห้องที่ค้างส่งแบบบันทึก</span><h3 id="dashMissingRooms">0 ห้อง</h3>
+          </div>
+        </div>
+      </div>
+
+      <div class="row g-4 mb-4">
+        <div class="col-md-6">
+          <div class="modern-card p-0 overflow-hidden border-success h-100">
+            <div class="bg-success text-white p-3 text-center"><h5 class="m-0 fw-bold">🏆 3 อันดับสถิติเข้าเรียนสูงสุด</h5></div>
+            <table class="table table-hover mb-0"><tbody id="dashTopRooms"></tbody></table>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="modern-card p-0 overflow-hidden border-danger h-100">
+            <div class="bg-danger text-white p-3 text-center"><h5 class="m-0 fw-bold">⚠️ 3 อันดับที่ต้องติดตามพิเศษ</h5></div>
+            <table class="table table-hover mb-0"><tbody id="dashBottomRooms"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <div class="modern-card p-0 overflow-hidden mb-4" id="dashAtRiskSection">
+        <div class="bg-warning text-dark p-3"><h5 class="m-0 fw-bold">🚩 รายชื่อนักเรียนกลุ่มเสี่ยง (เข้าเรียนต่ำกว่า 80%)</h5></div>
+        <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
+          <table class="table table-hover align-middle mb-0 text-center">
+            <thead class="table-light position-sticky top-0">
+              <tr><th>ห้อง</th><th class="text-start">ชื่อ-สกุล</th><th>% มาเรียน</th><th>ขาด</th><th>ลา</th><th>โดด</th></tr>
+            </thead>
+            <tbody id="dashAtRiskList"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modern-card p-0 overflow-hidden" id="dashMissingSection">
+        <div class="bg-secondary text-white p-3"><h5 class="m-0 fw-bold">📝 รายชื่อห้องที่ยังไม่ส่งแบบบันทึกการเข้าเรียน (ค้างส่งกระดาษ)</h5></div>
+        <table class="table table-hover mb-0"><tbody id="dashMissingList"></tbody></table>
+      </div>
+    </div>
+  </div>
+
+
   <script>
-    // 💡 ลิงก์เชื่อมโยง Google Apps Script (Web App URL)
-    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycby_L7UgfI43Zm34iiifm73uoE1eLubJT19QHmtpmREt_OP2wJOLh7GmTuMdULc-IanbMg/exec"; 
+    const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbzsK7sjR9lWBXeCAt5v0JJbEvR_KretxCQDoY0jGPsemd3-zl4QBKdSpK6OpZgKW47B/exec"; 
     const ADMIN_PIN = "1234"; 
     const LOGO_URL = "https://i.ibb.co/QFYKhcbk/logo.png";
 
-    let globalDataSend = [], globalDataReceive = [], studentData = []; 
+    let globalDataSend = [], globalDataReceive = [], studentData = [], attendanceData = []; 
     let teacherMap = {};  
     let trackingView = 'check', appMode = 'receive', currentCalculatedWeek = 1;
 
     window.onload = function() {
       const today = new Date(); 
-      if (today.getDay() >= 1 && today.getDay() <= 3) { appMode = 'receive'; document.getElementById('modeReceive').checked = true; } 
-      else { appMode = 'send'; document.getElementById('modeSend').checked = true; }
-
+      appMode = (today.getDay() >= 1 && today.getDay() <= 3) ? 'receive' : 'send'; 
       const startDate = new Date(2026, 4, 11); 
       currentCalculatedWeek = Math.floor(Math.floor((today - startDate) / (1000 * 60 * 60 * 24)) / 7) + 1;
       if (currentCalculatedWeek > 20) currentCalculatedWeek = 20; if (currentCalculatedWeek < 1) currentCalculatedWeek = 1;
-
+      
       fetchDataFromSheet();
     };
 
@@ -180,66 +360,92 @@
         globalDataSend = data.send; globalDataReceive = data.recv;
         if(globalDataReceive.length === 0) globalDataReceive = JSON.parse(JSON.stringify(globalDataSend)); 
         studentData = data.students;
+        attendanceData = data.attendance || [];
         data.teachers.forEach(t => { if(t[0] && t[1]) teacherMap[`${t[0]}_${t[1]}`] = (t[2]?t[2]:"") + (t[3]?", "+t[3]:""); });
         
-        updatePrintRoomCheckboxes(); 
         populateWeekDropdowns();
+        updatePrintRoomCheckboxes();
+        initPeriodInput(); 
         
         document.getElementById('loading').style.display = 'none';
-        document.getElementById('menuButtons').style.display = 'flex';
-      }).catch(err => { 
-        document.getElementById('loading').innerHTML = '<span class="text-danger fw-bold fs-5">⚠️ เชื่อมต่อฐานข้อมูลไม่สำเร็จ กรุณารีเฟรช</span>'; 
-      });
+        
+        let savedApp = sessionStorage.getItem('tc_currentApp');
+        if (savedApp && savedApp !== 'mainMenu') {
+            document.getElementById('menuButtons').style.display = 'flex'; 
+            openApp(savedApp);
+            if (savedApp === 'trackingApp') {
+               let savedView = sessionStorage.getItem('tc_trackingView');
+               if (savedView) switchTrackingView(savedView);
+            }
+        } else {
+            document.getElementById('menuButtons').style.display = 'flex';
+        }
+
+      }).catch(err => { document.getElementById('loading').innerHTML = '<span class="text-danger fw-bold fs-5">⚠️ เชื่อมต่อฐานข้อมูลไม่สำเร็จ กรุณารีเฟรช</span>'; });
     }
 
     function goToMenu() {
-      document.getElementById('printApp').style.display = 'none';
-      document.getElementById('trackingApp').style.display = 'none';
+      sessionStorage.setItem('tc_currentApp', 'mainMenu'); 
+      ['printApp', 'trackingApp', 'periodInputApp', 'dashboardApp'].forEach(id => document.getElementById(id).style.display = 'none');
       document.getElementById('mainMenu').style.display = 'block';
     }
 
     function openApp(appId) {
+      sessionStorage.setItem('tc_currentApp', appId); 
       document.getElementById('mainMenu').style.display = 'none';
+      ['printApp', 'trackingApp', 'periodInputApp', 'dashboardApp'].forEach(id => document.getElementById(id).style.display = 'none');
       document.getElementById(appId).style.display = 'block';
+      if(appId === 'dashboardApp') renderDashboard(); 
     }
 
     function promptLogin(targetApp) {
-      Swal.fire({
-        title: '🔐 ป้อนรหัสผ่านแอดมิน', input: 'password', showCancelButton: true, confirmButtonText: 'เข้าสู่ระบบ', confirmButtonColor: '#212529', cancelButtonText: 'ยกเลิก', customClass: { confirmButton: 'rounded-pill px-4', cancelButton: 'rounded-pill px-4' }
-      }).then((res)=>{
-        if (res.isConfirmed && res.value === ADMIN_PIN) { 
-          openApp(targetApp);
-          if (targetApp === 'trackingApp') setAppMode(appMode, true);
-        } else if(res.isConfirmed) Swal.fire({icon:'error', title:'รหัสผ่านไม่ถูกต้อง'});
+      if (sessionStorage.getItem('tc_loggedIn') === 'true') { 
+         openApp(targetApp); 
+         if (targetApp === 'trackingApp') setAppMode(appMode, true);
+         return; 
+      }
+      
+      Swal.fire({ title: '🔐 ป้อนรหัสผ่านแอดมิน', input: 'password', showCancelButton: true, confirmButtonText: 'เข้าสู่ระบบ', confirmButtonColor: '#212529'
+      }).then((res)=>{ 
+         if (res.isConfirmed && res.value === ADMIN_PIN) { 
+             sessionStorage.setItem('tc_loggedIn', 'true'); 
+             openApp(targetApp); 
+             if (targetApp === 'trackingApp') setAppMode(appMode, true);
+         } else if(res.isConfirmed) Swal.fire({icon:'error', title:'รหัสผ่านไม่ถูกต้อง'}); 
       });
     }
 
     function populateWeekDropdowns() {
-      const pWeek = document.getElementById('printWeekSelect'), tWeek = document.getElementById('trackWeekSelect');
-      pWeek.innerHTML = ''; tWeek.innerHTML = ''; 
+      const pWeek = document.getElementById('printWeekSelect'), tWeek = document.getElementById('trackWeekSelect'), 
+            iWeek = document.getElementById('inputWeekSelect'), dWeek = document.getElementById('dashWeekSelect');
+      pWeek.innerHTML = ''; tWeek.innerHTML = ''; iWeek.innerHTML = ''; dWeek.innerHTML = '';
       
       let baseReceive = new Date(2026, 4, 11), baseSend = new Date(2026, 4, 15);
-
       for (let i = 1; i <= 20; i++) {
-        let recStr = baseReceive.toLocaleDateString('th-TH', {day:'numeric',month:'short'});
+        let friday = new Date(baseReceive); friday.setDate(friday.getDate() + 4);
+        let dateRangeStr = baseReceive.toLocaleDateString('th-TH', {day:'numeric',month:'short'}) + ' - ' + friday.toLocaleDateString('th-TH', {day:'numeric',month:'short'});
         let sendStr = baseSend.toLocaleDateString('th-TH', {day:'numeric',month:'short'});
         
-        pWeek.appendChild(new Option(`สัปดาห์ที่ ${i}`, i, false, i === currentCalculatedWeek));
-        
-        let trackDateStr = (appMode === 'receive') ? recStr : sendStr;
-        tWeek.appendChild(new Option(`สัปดาห์ที่ ${i} (${trackDateStr})`, i+2, false, i === currentCalculatedWeek));
-        
+        pWeek.appendChild(new Option(`สัปดาห์ที่ ${i} (${dateRangeStr})`, i, false, i === currentCalculatedWeek));
+        iWeek.appendChild(new Option(`สัปดาห์ที่ ${i} (${dateRangeStr})`, i, false, i === currentCalculatedWeek));
+        dWeek.appendChild(new Option(`สัปดาห์ที่ ${i} (${dateRangeStr})`, i, false, i === currentCalculatedWeek));
+        tWeek.appendChild(new Option(`สัปดาห์ที่ ${i} (${appMode === 'receive' ? dateRangeStr : sendStr})`, i+2, false, i === currentCalculatedWeek));
         baseReceive.setDate(baseReceive.getDate() + 7); baseSend.setDate(baseSend.getDate() + 7);
       }
+      
+      let savedDashWeek = sessionStorage.getItem('tc_dashWeek');
+      if(savedDashWeek) dWeek.value = savedDashWeek;
+      let savedTrackWeek = sessionStorage.getItem('tc_trackWeek');
+      if(savedTrackWeek) tWeek.value = savedTrackWeek;
+      let savedTrackLevel = sessionStorage.getItem('tc_trackLevel');
+      if(savedTrackLevel) document.getElementById('trackLevelSelect').value = savedTrackLevel;
     }
 
-    // ================= 🖨️ ระบบพิมพ์กระดาษ (คืนชีพหัวกระดาษฉบับสมบูรณ์) =================
     function updatePrintRoomCheckboxes() {
       const level = document.getElementById('printLevel').value; const container = document.getElementById('roomCheckboxArea'); container.innerHTML = '';
       [...new Set(studentData.filter(s => s[0] === level).map(s => s[1]))].sort((a,b)=>a-b).forEach(room => { container.innerHTML += `<div class="form-check"><input class="form-check-input room-cb border-secondary" type="checkbox" value="${room}" id="cb_${room}"><label class="form-check-label fw-medium" for="cb_${room}">ห้อง ${room}</label></div>`; });
     }
     function selectAllRooms(isSelect) { document.querySelectorAll('.room-cb').forEach(cb => cb.checked = isSelect); }
-    
     function printSelectedRooms() {
       const level = document.getElementById('printLevel').value, weekNum = parseInt(document.getElementById('printWeekSelect').value);
       const selectedRooms = Array.from(document.querySelectorAll('.room-cb:checked')).map(cb => cb.value);
@@ -248,16 +454,8 @@
       let baseDate = new Date(2026, 4, 11); baseDate.setDate(baseDate.getDate() + (weekNum - 1) * 7);
       let friday = new Date(baseDate); friday.setDate(friday.getDate() + 4);
       let m1 = baseDate.getMonth(), m2 = friday.getMonth(), y1 = baseDate.getFullYear() + 543, y2 = friday.getFullYear() + 543;
-      
-      // 💡 เปลี่ยนกลับมาใช้ชื่อเดือนเต็ม
       let thMonthsFull = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
-      
-      // 💡 ฟอร์แมตวันที่ให้ตรงตามรูปแบบเป๊ะๆ (มีเว้นวรรค หน้า-หลัง ขีด)
-      let dateText = (m1===m2)?`${baseDate.getDate()} - ${friday.getDate()} เดือน ${thMonthsFull[m2]} พ.ศ. ${y2}`:
-                     (y1===y2)?`${baseDate.getDate()} เดือน ${thMonthsFull[m1]} - ${friday.getDate()} เดือน ${thMonthsFull[m2]} พ.ศ. ${y2}`:
-                               `${baseDate.getDate()} เดือน ${thMonthsFull[m1]} พ.ศ. ${y1} - ${friday.getDate()} เดือน ${thMonthsFull[m2]} พ.ศ. ${y2}`;
-
-      // 💡 ฟอร์แมตระดับชั้นให้เป็นคำเต็ม
+      let dateText = (m1===m2)?`${baseDate.getDate()} - ${friday.getDate()} เดือน ${thMonthsFull[m2]} พ.ศ. ${y2}`: (y1===y2)?`${baseDate.getDate()} เดือน ${thMonthsFull[m1]} - ${friday.getDate()} เดือน ${thMonthsFull[m2]} พ.ศ. ${y2}`: `${baseDate.getDate()} เดือน ${thMonthsFull[m1]} พ.ศ. ${y1} - ${friday.getDate()} เดือน ${thMonthsFull[m2]} พ.ศ. ${y2}`;
       let formattedLevel = String(level).includes("ม.") ? "มัธยมศึกษาปีที่ " + level.replace("ม.", "") : level;
 
       let allPagesHtml = '';
@@ -272,52 +470,17 @@
         }
         let subjectThs = '', teacherSigTds = '';
         for (let j=1; j<=35; j++) { let c = 'subject-cell'+(j%7===0?' day-end':''); subjectThs += `<th class="${c}"></th>`; teacherSigTds += `<td class="${c}"></td>`; }
-        
-        // 💡 คืนชีพหัวกระดาษและคำชี้แจงฉบับเต็ม
-        allPagesHtml += `
-        <div class="page-wrapper">
-          <div class="content-wrapper">
-            <div class="header-container">
-              <img src="${LOGO_URL}" class="header-logo" onerror="this.style.display='none'">
-              <div class="header">
-                <h2>แบบบันทึกการเข้าเรียนรายวิชา โรงเรียนทุ่งเสลี่ยมชนูปถัมภ์ ภาคเรียนที่ 1 ปีการศึกษา 2569</h2>
-                <p>สัปดาห์ที่ ${weekNum} ระหว่าง วันที่ ${dateText}</p>
-                <p>ระดับชั้น ${formattedLevel} ห้อง ${room} ครูที่ปรึกษา: ${teacherName}</p>
-              </div>
-            </div>
-            <div class="instruction-text"><b>คำชี้แจง:</b> ให้ท่านเติมอักษรต่อไปนี้ลงในช่องที่นักเรียนไม่เข้าเรียน ก = กิจกรรม, ส = สาย, ข = ขาดเรียน, ล = ลากิจ, ป = ลาป่วย, ด = โดดเรียน</div>
-            <table>
-              <thead>
-                <tr><th rowspan="2" class="num-col"><div class="v-text">เลขที่</div></th><th rowspan="2" class="name-col" style="text-align:center;">ชื่อ - นามสกุล</th><th colspan="7" class="day-end">จันทร์</th><th colspan="7" class="day-end">อังคาร</th><th colspan="7" class="day-end">พุธ</th><th colspan="7" class="day-end">พฤหัสบดี</th><th colspan="7" class="day-end">ศุกร์</th><th colspan="7" style="line-height:1.2; padding:2px 0;">เวลาเรียนเต็ม<div style="margin:6px 0;">.........................</div>คาบต่อสัปดาห์</th></tr>
-                <tr>${Array(5).fill('<th class="period-col">1</th><th class="period-col">2</th><th class="period-col">3</th><th class="period-col">4</th><th class="period-col">5</th><th class="period-col">6</th><th class="period-col day-end">7</th>').join('')}<th class="sum-col" rowspan="2"><div class="v-text">มา</div></th><th class="sum-col" rowspan="2"><div class="v-text">กิจกรรม</div></th><th class="sum-col" rowspan="2"><div class="v-text">สาย</div></th><th class="sum-col" rowspan="2"><div class="v-text">ขาด</div></th><th class="sum-col" rowspan="2"><div class="v-text">ลากิจ</div></th><th class="sum-col" rowspan="2"><div class="v-text">ลาป่วย</div></th><th class="sum-col" rowspan="2"><div class="v-text">โดด</div></th></tr>
-                <tr class="subject-row"><th colspan="2" style="text-align:right; padding-right:5px;">รหัสวิชา</th>${subjectThs}</tr>
-              </thead>
-              <tbody>
-                ${rowsHtml}
-                <tr class="sig-row"><td colspan="2" class="teacher-sig-cell">ลายมือชื่อครูประจำวิชา</td>${teacherSigTds}<td colspan="7" rowspan="2" style="vertical-align:bottom; padding-bottom:5px;" class="leader-text-8-5pt">(.........................................)<br>หัวหน้าห้อง</td></tr>
-                <tr><td colspan="2" class="advisor-sig-cell">ลายมือชื่อครูที่ปรึกษา</td>${Array(5).fill('<td colspan="7" class="day-end"></td>').join('')}</tr>
-              </tbody>
-            </table>
-          </div>
-          <div class="signature-section">
-            <div style="width: 45%;"><div class="sign-space"></div><p>(นายปัญญสิษฐ พรมขำ)</p><p>ผู้รวบรวมสถิติ</p></div>
-            <div style="width: 45%;"><div class="sign-space"></div><p>(นางสาววิลาวัณย์ อารัญ)</p><p>รองผู้อำนวยการกลุ่มบริหารวิชาการ</p></div>
-          </div>
-        </div>`;
+        allPagesHtml += `<div class="page-wrapper"><div class="content-wrapper"><div class="header-container"><img src="${LOGO_URL}" class="header-logo" onerror="this.style.display='none'"><div class="header"><h2>แบบบันทึกการเข้าเรียนรายวิชา โรงเรียนทุ่งเสลี่ยมชนูปถัมภ์ ภาคเรียนที่ 1 ปีการศึกษา 2569</h2><p>สัปดาห์ที่ ${weekNum} ระหว่าง วันที่ ${dateText}</p><p>ระดับชั้น ${formattedLevel} ห้อง ${room} ครูที่ปรึกษา: ${teacherName}</p></div></div><div class="instruction-text"><b>คำชี้แจง:</b> ให้ท่านเติมอักษรต่อไปนี้ลงในช่องที่นักเรียนไม่เข้าเรียน ก = กิจกรรม, ส = สาย, ข = ขาดเรียน, ล = ลากิจ, ป = ลาป่วย, ด = โดดเรียน</div><table><thead><tr><th rowspan="2" class="num-col"><div class="v-text">เลขที่</div></th><th rowspan="2" class="name-col" style="text-align:center;">ชื่อ - นามสกุล</th><th colspan="7" class="day-end">จันทร์</th><th colspan="7" class="day-end">อังคาร</th><th colspan="7" class="day-end">พุธ</th><th colspan="7" class="day-end">พฤหัสบดี</th><th colspan="7" class="day-end">ศุกร์</th><th colspan="7" style="line-height:1.2; padding:2px 0;">เวลาเรียนเต็ม<div style="margin:6px 0;">.........................</div>คาบต่อสัปดาห์</th></tr><tr>${Array(5).fill('<th class="period-col">1</th><th class="period-col">2</th><th class="period-col">3</th><th class="period-col">4</th><th class="period-col">5</th><th class="period-col">6</th><th class="period-col day-end">7</th>').join('')}<th class="sum-col" rowspan="2"><div class="v-text">มา</div></th><th class="sum-col" rowspan="2"><div class="v-text">กิจกรรม</div></th><th class="sum-col" rowspan="2"><div class="v-text">สาย</div></th><th class="sum-col" rowspan="2"><div class="v-text">ขาด</div></th><th class="sum-col" rowspan="2"><div class="v-text">ลากิจ</div></th><th class="sum-col" rowspan="2"><div class="v-text">ลาป่วย</div></th><th class="sum-col" rowspan="2"><div class="v-text">โดด</div></th></tr><tr class="subject-row"><th colspan="2" style="text-align:right; padding-right:5px;">รหัสวิชา</th>${subjectThs}</tr></thead><tbody>${rowsHtml}<tr class="sig-row"><td colspan="2" class="teacher-sig-cell">ลายมือชื่อครูประจำวิชา</td>${teacherSigTds}<td colspan="7" rowspan="2" style="vertical-align:bottom; padding-bottom:5px;" class="leader-text-8-5pt">(.........................................)<br>หัวหน้าห้อง</td></tr><tr><td colspan="2" class="advisor-sig-cell">ลายมือชื่อครูที่ปรึกษา</td>${Array(5).fill('<td colspan="7" class="day-end"></td>').join('')}</tr></tbody></table></div><div class="signature-section"><div style="width: 45%;"><div class="sign-space"></div><p>(นายปัญญสิษฐ พรมขำ)</p><p>ผู้รวบรวมสถิติ</p></div><div style="width: 45%;"><div class="sign-space"></div><p>(นางสาววิลาวัณย์ อารัญ)</p><p>รองผู้อำนวยการกลุ่มบริหารวิชาการ</p></div></div></div>`;
       });
-      
-      let win = window.open('', '_blank'); 
-      win.document.write(`<!DOCTYPE html><html><head><title>พิมพ์แบบบันทึก</title><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@200;400;700&display=swap" rel="stylesheet"><style>@page { size: A4 portrait; margin: 0.6cm 0.5cm 0.4cm 0.8cm; } body { font-family: 'Sarabun', sans-serif; font-weight: 200; margin: 0; color: black; line-height: 1.1; } .page-wrapper { display: flex; flex-direction: column; min-height: 98vh; page-break-after: always; box-sizing: border-box; } .content-wrapper { flex-grow: 1; } .header-container { position: relative; text-align: center; margin-bottom: 2px; min-height: 52px; padding-top: 4px; } .header-logo { position: absolute; left: 0px; top: 0px; height: 45px; } .header { padding: 0 45px; } .header h2 { margin: 0; font-size: 12pt; font-weight: 400; padding-top: 0; letter-spacing: -0.3px; white-space: nowrap; } .header p { margin: 1px 0 0 0; font-size: 12pt; font-weight: 200; } .instruction-text { text-align: left; font-size: 8.5pt; margin: 2px 0 3px 0; } table { width: 100%; border-collapse: collapse; margin-bottom: 2px; table-layout: fixed; } th, td { border: 0.25px solid black; padding: 0px 1px; text-align: center; vertical-align: middle; height: 13px; overflow: hidden; } .period-col, .subject-cell, .period-cell { border-left: 0.5px solid black !important; border-right: 0.5px solid black !important; } .day-end { border-right: 1.5px solid black !important; } .student-row td { border-top: 0.25px dotted black !important; border-bottom: 0.25px dotted black !important; } .student-row:first-child td { border-top: 0.25px solid black !important; } .group-divider td { border-bottom: 0.25px solid black !important; } .sig-row td { border-top: 0.25px solid black !important; } thead th { background-color: #f2f2f2 !important; -webkit-print-color-adjust: exact; color-adjust: exact; font-size: 10pt !important; font-weight: 400 !important; } .num-col { width: 3%; font-size: 7pt;} .name-col { text-align: left; width: 13%; padding-left: 3px; white-space: nowrap; font-size: 8pt; text-overflow: ellipsis; } .period-col, .sum-col { width: 2%; font-size: 6pt;} .sum-col { font-size: 7pt; } .v-text { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; white-space: nowrap; } .subject-row th { height: 60px !important; font-size: 7pt;} .teacher-sig-cell { height: 60px !important; font-size: 8.5pt; } .advisor-sig-cell { height: 38px !important; font-size: 8.5pt; } .signature-section { display: flex; justify-content: space-around; margin-top: auto; padding-bottom: 5px; text-align: center; font-size: 10px !important; font-weight: 200 !important;} .signature-section p { margin: 1px 0; } .leader-text-8-5pt { font-size: 8.5pt !important; line-height: 1.3; } .sign-space { height: 30px; }</style></head><body onload="setTimeout(function(){window.print();},500)">${allPagesHtml}<`+`/body><`+`/html>`); 
+      let win = window.open('', '_blank'); let closeTag = '<' + '/body><' + '/html>';
+      win.document.write(`<!DOCTYPE html><html><head><title>พิมพ์แบบบันทึก</title><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@200;400;700&display=swap" rel="stylesheet"><style>@page { size: A4 portrait; margin: 0.6cm 0.5cm 0.4cm 0.8cm; } body { font-family: 'Sarabun', sans-serif; font-weight: 200; margin: 0; color: black; line-height: 1.1; } .page-wrapper { display: flex; flex-direction: column; min-height: 98vh; page-break-after: always; box-sizing: border-box; } .content-wrapper { flex-grow: 1; } .header-container { position: relative; text-align: center; margin-bottom: 2px; min-height: 52px; padding-top: 4px; } .header-logo { position: absolute; left: 0px; top: 0px; height: 45px; } .header { padding: 0 45px; } .header h2 { margin: 0; font-size: 12pt; font-weight: 400; padding-top: 0; letter-spacing: -0.3px; white-space: nowrap; } .header p { margin: 1px 0 0 0; font-size: 12pt; font-weight: 200; } .instruction-text { text-align: left; font-size: 8.5pt; margin: 2px 0 3px 0; } table { width: 100%; border-collapse: collapse; margin-bottom: 2px; table-layout: fixed; } th, td { border: 0.25px solid black; padding: 0px 1px; text-align: center; vertical-align: middle; height: 13px; overflow: hidden; } .period-col, .subject-cell, .period-cell { border-left: 0.5px solid black !important; border-right: 0.5px solid black !important; } .day-end { border-right: 1.5px solid black !important; } .student-row td { border-top: 0.25px dotted black !important; border-bottom: 0.25px dotted black !important; } .student-row:first-child td { border-top: 0.25px solid black !important; } .group-divider td { border-bottom: 0.25px solid black !important; } .sig-row td { border-top: 0.25px solid black !important; } thead th { background-color: #f2f2f2 !important; -webkit-print-color-adjust: exact; color-adjust: exact; font-size: 10pt !important; font-weight: 400 !important; } .num-col { width: 3%; font-size: 7pt;} .name-col { text-align: left; width: 13%; padding-left: 3px; white-space: nowrap; font-size: 8pt; text-overflow: ellipsis; } .period-col, .sum-col { width: 2%; font-size: 6pt;} .sum-col { font-size: 7pt; } .v-text { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; white-space: nowrap; } .subject-row th { height: 60px !important; font-size: 7pt;} .teacher-sig-cell { height: 60px !important; font-size: 8.5pt; } .advisor-sig-cell { height: 38px !important; font-size: 8.5pt; } .signature-section { display: flex; justify-content: space-around; margin-top: auto; padding-bottom: 5px; text-align: center; font-size: 10px !important; font-weight: 200 !important;} .signature-section p { margin: 1px 0; } .leader-text-8-5pt { font-size: 8.5pt !important; line-height: 1.3; } .sign-space { height: 30px; }</style></head><body onload="setTimeout(function(){window.print();},500)">` + allPagesHtml + closeTag); 
       win.document.close();
     }
 
-    // ================= 📋 ระบบเช็ครับ-ส่งเอกสาร =================
-    function setAppMode(mode, isInitial = false) {
-      appMode = mode; if (!isInitial) populateWeekDropdowns(); switchTrackingView(trackingView); 
-    }
-
+    function setAppMode(mode, isInitial = false) { appMode = mode; if (!isInitial) populateWeekDropdowns(); switchTrackingView(trackingView); }
     function switchTrackingView(view) {
       trackingView = view;
+      sessionStorage.setItem('tc_trackingView', view); 
       ['check', 'report', 'message'].forEach(v => {
         const btn = document.getElementById(`btn${v.charAt(0).toUpperCase() + v.slice(1)}`);
         if (view === v) { btn.classList.remove('inactive'); btn.classList.add('active-primary'); } else { btn.classList.remove('active-primary'); btn.classList.add('inactive'); }
@@ -325,13 +488,12 @@
       });
       renderTrackingView();
     }
-
-    function renderTrackingView() {
-      if(trackingView === 'check') renderData(); else if(trackingView === 'report') renderReport(); else renderMessage();
+    function renderTrackingView() { 
+      sessionStorage.setItem('tc_trackWeek', document.getElementById('trackWeekSelect').value);
+      sessionStorage.setItem('tc_trackLevel', document.getElementById('trackLevelSelect').value);
+      if(trackingView === 'check') renderData(); else if(trackingView === 'report') renderReport(); else renderMessage(); 
     }
 
-    function isCellChecked(val) { return val === true || val === 'TRUE' || (typeof val === 'string' && val !== 'FALSE' && val.trim() !== ''); }
-    
     function submitAll(level) {
       const col = parseInt(document.getElementById('trackWeekSelect').value); let gData = (appMode === 'send') ? globalDataSend : globalDataReceive; let levelRows = gData.map((row, i) => ({row, i})).filter(item => String(item.row[0]).includes(level));
       if (!levelRows.every(item => isCellChecked(item.row[col]))) {
@@ -361,28 +523,453 @@
       c.innerHTML = html + `</tbody></table></div></div>`;
     }
 
-    function toggleStatus(cb, idx, col, tId) {
-      cb.disabled = true; const isC = cb.checked, ts = isC ? new Date().toLocaleDateString('th-TH',{day:'numeric',month:'short'})+' '+new Date().toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.' : 'FALSE';
-      document.getElementById(tId).innerHTML = isC ? '✅ '+ts : ''; 
-      if(appMode==='send') globalDataSend[idx][col] = ts; else globalDataReceive[idx][col] = ts;
-      fetch(WEB_APP_URL, { method: 'POST', body: JSON.stringify({ rowIndex: idx, colIndex: col, isChecked: isC, timestamp: ts, mode: appMode }) }).then(() => cb.disabled = false);
+    // ================= ✍️ ระบบบันทึกสถิติรายคาบ =================
+    let currentFocusInput = null;
+    let autoSaveTimeout = null; 
+
+    function initPeriodInput() {
+      renderTableHeader(); 
+      document.getElementById('inputWeekSelect').innerHTML = document.getElementById('printWeekSelect').innerHTML;
+      
+      let savedWeek = sessionStorage.getItem('tc_inputWeek');
+      if (savedWeek) document.getElementById('inputWeekSelect').value = savedWeek;
+      
+      let savedLevel = sessionStorage.getItem('tc_inputLevel');
+      if (savedLevel && document.querySelector(`#inputLevelSelect option[value="${savedLevel}"]`)) {
+          document.getElementById('inputLevelSelect').value = savedLevel;
+      } else {
+          sessionStorage.setItem('tc_inputLevel', 'ม.1'); 
+          document.getElementById('inputLevelSelect').value = 'ม.1';
+      }
+
+      updateInputRoomDropdown(false); 
+
+      let savedRoom = sessionStorage.getItem('tc_inputRoom');
+      if (savedRoom && document.querySelector(`#inputRoomSelect option[value="${savedRoom}"]`)) {
+          document.getElementById('inputRoomSelect').value = savedRoom;
+      }
+      
+      renderInputTable(); 
     }
 
-    function renderReport() {
-      const c = document.getElementById('reportContainer'), col = parseInt(document.getElementById('trackWeekSelect').value), lvl = document.getElementById('trackLevelSelect').value; c.innerHTML = '';
-      let gData = (appMode === 'send') ? globalDataSend : globalDataReceive; let miss = gData.filter(row => !isCellChecked(row[col])); if (lvl !== 'all') miss = miss.filter(row => String(row[0]).includes(lvl));
-      if (miss.length === 0) return c.innerHTML = `<div class="alert alert-success border-0 shadow-sm rounded-4 text-center py-4"><span class="fs-1 d-block mb-2">🎉</span><b class="fs-5">ยอดเยี่ยม! รวบรวมงานครบ 100%</b></div>`;
-      let html = `<div class="modern-card p-0 overflow-hidden"><div class="bg-danger text-white p-3 text-center"><h5 class="m-0 fw-bold">⚠️ งานค้างอีก ${miss.length} รายการ</h5></div><div class="table-responsive"><table class="table table-hover align-middle m-0"><tbody>`;
-      miss.forEach(row => html += `<tr><td class="fw-bold text-center border-end" style="width:20%; background-color:#fafafa;">${row[0].replace(/\*\*/g, '')}</td><td class="text-center fw-medium text-danger" style="width:20%;">ห้อง ${row[1]}</td><td class="text-start px-4">${row[2]}</td></tr>`); c.innerHTML = html + `</tbody></table></div></div>`;
+    function renderTableHeader() {
+      let thead = document.getElementById('periodInputTableHead');
+      let html = `<tr><th rowspan="2" style="width: 50px;">เลขที่</th><th rowspan="2" style="width: 200px; text-align: left;">ชื่อ - นามสกุล</th>`;
+      
+      const days = [ {name: 'จันทร์', bg: 'bg-monday'}, {name: 'อังคาร', bg: 'bg-tuesday'}, {name: 'พุธ', bg: 'bg-wednesday'}, {name: 'พฤหัสบดี', bg: 'bg-thursday'}, {name: 'ศุกร์', bg: 'bg-friday'} ];
+      
+      days.forEach((day, idx) => {
+          let startPeriod = (idx * 7) + 1; let endPeriod = startPeriod + 6;
+          html += `<th colspan="7" class="day-divider ${day.bg} text-dark"><div class="d-flex align-items-center justify-content-center gap-1">${day.name} <input type="checkbox" id="cb-day-${idx+1}" class="form-check-input shadow-none m-0" checked onchange="toggleDay(${startPeriod}, ${endPeriod}, this.checked)" style="width: 16px; height: 16px; cursor: pointer;"></div></th>`;
+      });
+      html += `<th colspan="7" class="sum-header text-primary sum-border-top sum-border-left sum-border-right" style="border-bottom: 1px solid #0d6efd !important;">📊 สรุปสัปดาห์</th></tr><tr style="font-size: 9pt;">`;
+      
+      days.forEach((day, dIdx) => {
+          for(let i=1; i<=7; i++) {
+              let pNum = (dIdx * 7) + i; let endCls = (i === 7) ? 'day-divider' : '';
+              html += `<th class="${day.bg} py-1 px-0 ${endCls}" style="line-height: 1.2;">${i}<br><input type="checkbox" id="cb-period-${pNum}" class="form-check-input shadow-none m-0 mt-1" checked onchange="toggleColumn(${pNum}, this.checked)" style="width: 14px; height: 14px; cursor: pointer;"></th>`;
+          }
+      });
+      
+      html += `<th class="sum-header text-dark sum-border-left sum-border-bottom" title="มาเรียน">มา</th><th class="sum-header text-success sum-border-bottom" title="กิจกรรม">ก</th><th class="sum-header text-primary sum-border-bottom" title="สาย">ส</th><th class="sum-header text-danger sum-border-bottom" title="ขาด">ข</th><th class="sum-header text-warning sum-border-bottom" title="ลากิจ">ล</th><th class="sum-header text-warning sum-border-bottom" title="ลาป่วย">ป</th><th class="sum-header text-danger sum-border-right sum-border-bottom" title="โดดเรียน">ด</th></tr>`;
+      thead.innerHTML = html;
     }
 
-    function renderMessage() {
-      const c = document.getElementById('messageContainer'), col = parseInt(document.getElementById('trackWeekSelect').value), wTxt = document.getElementById('trackWeekSelect').options[document.getElementById('trackWeekSelect').selectedIndex].text; c.innerHTML = '';
-      let gData = (appMode === 'send') ? globalDataSend : globalDataReceive; let miss = gData.filter(row => !isCellChecked(row[col]));
-      if (miss.length === 0) return c.innerHTML = `<div class="text-center py-4"><span class="fs-1">🙌</span><h5 class="mt-2 text-success fw-bold">ไม่มีงานค้างเลยครับ</h5></div>`;
-      let list = ''; miss.forEach(row => list += `• ${row[0].replace(/\*\*/g, '').trim()} ห้อง ${row[1]} (${row[2]})\n`);
-      let msg = appMode === 'send' ? `🚨 *แจ้งติดตามเอกสาร* (สัปดาห์ที่ ${parseInt(col)-2})\n\nยังมีห้องค้างส่งใบเช็คชื่อดังนี้ครับ:\n${list}\nรบกวนนำส่งด้วยนะครับ 🙏` : `📢 *แจ้งรับเอกสาร* (สัปดาห์ที่ ${parseInt(col)-2})\n\nยังมีห้องค้างรับใบเช็คชื่อดังนี้ครับ:\n${list}\nมารับที่ห้องวิชาการได้เลยครับ 🙏`;
-      c.innerHTML = `<div class="text-center mb-3"><span class="fs-2">📣</span><h5 class="fw-bold text-primary mt-2">ข้อความพร้อมส่งไลน์</h5></div><textarea id="lMsg" class="form-control bg-light mb-3 p-3 rounded-4 border-0" readonly rows="8">${msg}</textarea><button class="btn btn-primary w-100 py-3 rounded-pill fw-bold fs-5 shadow-sm" onclick="document.getElementById('lMsg').select(); document.execCommand('copy'); Swal.fire({icon:'success', title:'ก๊อปปี้แล้ว!', timer:1500, showConfirmButton:false});">📋 คัดลอกข้อความ</button>`;
+    function updateInputRoomDropdown(doRender = true) {
+      const level = document.getElementById('inputLevelSelect').value;
+      const rSelect = document.getElementById('inputRoomSelect');
+      rSelect.innerHTML = '';
+      let rooms = [...new Set(studentData.filter(s => s[0] === level).map(s => s[1]))].sort((a,b)=>a-b);
+      rooms.forEach(r => rSelect.appendChild(new Option(`ห้อง ${r}`, r)));
+      if(doRender) renderInputTable(); 
+    }
+
+    function renderInputTable() {
+      const level = document.getElementById('inputLevelSelect').value;
+      const room = document.getElementById('inputRoomSelect').value;
+      const week = parseInt(document.getElementById('inputWeekSelect').value); 
+      
+      sessionStorage.setItem('tc_inputLevel', level);
+      sessionStorage.setItem('tc_inputRoom', room);
+      sessionStorage.setItem('tc_inputWeek', week);
+
+      const tbody = document.getElementById('periodInputTableBody');
+      tbody.innerHTML = '';
+      
+      document.getElementById('autosaveIndicator').innerHTML = `<span style="font-size: 14px;">🟢</span> ข้อมูลเป็นปัจจุบัน`;
+      document.getElementById('autosaveIndicator').className = "save-indicator bg-light text-secondary border";
+      document.getElementById('advisorNameDisplay').innerText = teacherMap[`${level}_${room}`] || "ไม่พบข้อมูลครูที่ปรึกษา";
+
+      let students = studentData.filter(s => s[0] === level && String(s[1]) === String(room));
+      if(students.length === 0) { tbody.innerHTML = '<tr><td colspan="44" class="text-muted py-5 fw-bold fs-5 text-center">ไม่มีข้อมูลนักเรียนห้องนี้</td></tr>'; return; }
+
+      let disabledColumns = [];
+      let representativeData = attendanceData.find(record => record[0] == week && record[1] == level && String(record[2]).replace('ห้อง ', '') == String(room));
+      if (representativeData) {
+          let repPeriods = representativeData.slice(5, 40);
+          repPeriods.forEach((val, idx) => { if (val === '-') disabledColumns.push(idx + 1); });
+      }
+
+      for (let i = 1; i <= 35; i++) {
+          let cb = document.getElementById(`cb-period-${i}`);
+          if (cb) cb.checked = !disabledColumns.includes(i);
+      }
+      
+      let dayRanges = [[1,7], [8,14], [15,21], [22,28], [29,35]];
+      dayRanges.forEach((range, idx) => {
+          let dayCb = document.getElementById(`cb-day-${idx+1}`);
+          if(dayCb) {
+              let allDisabled = true;
+              for(let p = range[0]; p <= range[1]; p++) { if(!disabledColumns.includes(p)) allDisabled = false; }
+              dayCb.checked = !allDisabled;
+          }
+      });
+
+      let html = '';
+      students.forEach((s, idx) => {
+          let sNum = s[2] ? s[2] : (idx + 1);
+          let rowClass = ((idx + 1) % 5 === 0) ? 'row-divider' : '';
+          let row = `<tr class="${rowClass}"><td>${sNum}</td><td style="text-align: left;" class="fw-bold">${s[3] || ''}</td>`;
+          
+          let oldData = attendanceData.find(record => record[0] == week && record[1] == level && String(record[2]).replace('ห้อง ', '') == String(room) && record[3] == sNum);
+          let savedPeriods = oldData ? oldData.slice(5, 40) : Array(35).fill('');
+
+          for(let i=1; i<=35; i++) {
+             let dayClass = '';
+             if(i<=7) dayClass = 'bg-monday'; else if(i<=14) dayClass = 'bg-tuesday'; else if(i<=21) dayClass = 'bg-wednesday'; else if(i<=28) dayClass = 'bg-thursday'; else dayClass = 'bg-friday';
+             
+             let endClass = (i%7===0) ? ' day-divider' : '';
+             let val = savedPeriods[i-1] || '';
+             if (val === 'ม' || val === '-') val = ''; 
+             let isDisabled = disabledColumns.includes(i);
+             let disAttr = isDisabled ? 'disabled' : '';
+
+             let colorClass = '';
+             if (!isDisabled) {
+                 if (val === 'ข' || val === 'ด') colorClass = 'text-danger bg-danger-subtle';
+                 else if (val === 'ล' || val === 'ป') colorClass = 'text-warning bg-warning-subtle';
+                 else if (val === 'ส') colorClass = 'text-primary bg-primary-subtle';
+                 else if (val === 'ก') colorClass = 'text-success bg-success-subtle';
+             }
+             row += `<td class="p-0 ${dayClass}${endClass}"><input type="text" class="period-input form-control form-control-sm text-center p-0 ${colorClass}" maxlength="1" oninput="formatPeriodInput(this, ${idx})" onfocus="showQuickOptions(this)" onblur="hideQuickOptions()" data-student="${idx}" data-period="${i}" ${disAttr} value="${val}"></td>`;
+          }
+          
+          let btmClass = (idx === students.length - 1) ? ' sum-border-bottom' : '';
+          row += `<td class="sum-cell text-dark sum-border-left${btmClass}" id="sum-ม-${idx}">35</td><td class="sum-cell text-success${btmClass}" id="sum-ก-${idx}">-</td><td class="sum-cell text-primary${btmClass}" id="sum-ส-${idx}">-</td><td class="sum-cell text-danger${btmClass}" id="sum-ข-${idx}">-</td><td class="sum-cell text-warning${btmClass}" id="sum-ล-${idx}">-</td><td class="sum-cell text-warning${btmClass}" id="sum-ป-${idx}">-</td><td class="sum-cell text-danger sum-border-right${btmClass}" id="sum-ด-${idx}">-</td></tr>`;
+          html += row;
+      });
+      tbody.innerHTML = html;
+      students.forEach((s, idx) => { calcSummary(idx); });
+    }
+
+    function checkMissingPeriodData() {
+        const week = parseInt(document.getElementById('inputWeekSelect').value);
+        let allRooms = [];
+        studentData.forEach(s => {
+            let lvl = s[0], rm = String(s[1]), key = `${lvl}_${rm}`;
+            if(!allRooms.find(r => r.key === key)) { allRooms.push({ key: key, level: lvl, room: rm, teacher: teacherMap[key] || 'ไม่ระบุ' }); }
+        });
+        
+        let missingRooms = allRooms.filter(r => { return !attendanceData.some(rec => rec[0] == week && rec[1] == r.level && String(rec[2]).replace('ห้อง ', '') == r.room); });
+        
+        if(missingRooms.length === 0) { Swal.fire('ยอดเยี่ยม!', `สัปดาห์ที่ ${week} มีการบันทึกข้อมูลครบทุกห้องแล้ว 🎉`, 'success'); } 
+        else {
+            missingRooms.sort((a,b) => a.level.localeCompare(b.level) || parseInt(a.room) - parseInt(b.room));
+            let htmlList = `<div class="text-start p-2" style="max-height: 280px; overflow-y: auto; background: #f8f9fa; border-radius: 10px; border: 1px solid #dee2e6;">`;
+            let currentLevel = '';
+            missingRooms.forEach(r => {
+                if(r.level !== currentLevel) { htmlList += `<div class="mt-2 mb-1 text-primary fw-bold" style="font-size: 11pt;">📚 ${r.level}</div>`; currentLevel = r.level; }
+                htmlList += `<div class="mb-1 border-bottom pb-1 ms-3" style="font-size: 10pt;">- ห้อง ${r.room} <span class="text-muted">(ครู: ${r.teacher})</span></div>`;
+            });
+            htmlList += `</div>`;
+            let copyText = `🚨 แจ้งค้างบันทึกสถิติรายคาบ (สัปดาห์ที่ ${week})\n`;
+            missingRooms.forEach(r => copyText += `- ${r.level}/${r.room} (${r.teacher})\n`);
+            copyText += `รบกวนคุณครูที่ปรึกษาดำเนินการด้วยครับ 🙏`;
+
+            Swal.fire({ title: `⚠️ ค้างบันทึกสัปดาห์ที่ ${week}`, html: `ยังมีอีก <b>${missingRooms.length} ห้อง</b> ที่ยังไม่ได้บันทึกข้อมูลเลย:<br><br>${htmlList}`, icon: 'warning', showCancelButton: true, confirmButtonColor: '#0d6efd', cancelButtonColor: '#6c757d', confirmButtonText: '📋 คัดลอกข้อความ', cancelButtonText: 'ปิดหน้าต่าง'
+            }).then((result) => { if (result.isConfirmed) { navigator.clipboard.writeText(copyText); Swal.fire({ title: 'คัดลอกสำเร็จ!', icon: 'success', timer: 1500, showConfirmButton: false }); } });
+        }
+    }
+
+    // 💡 ฟังก์ชันที่พัฒนาให้ฉลาดขึ้น (ข้ามช่องอัตโนมัติ + เรียกระบบกระพริบ)
+    function formatPeriodInput(el, sIdx) {
+       if(el.disabled) return;
+       let val = el.value.trim().replace(/[^กสขลปด]/g, ''); 
+       el.value = val;
+       
+       el.classList.remove('text-danger', 'text-warning', 'text-primary', 'text-success', 'bg-danger-subtle', 'bg-warning-subtle', 'bg-primary-subtle', 'bg-success-subtle');
+       if (val === 'ข' || val === 'ด') el.classList.add('text-danger', 'bg-danger-subtle'); else if (val === 'ล' || val === 'ป') el.classList.add('text-warning', 'bg-warning-subtle'); else if (val === 'ส') el.classList.add('text-primary', 'bg-primary-subtle'); else if (val === 'ก') el.classList.add('text-success', 'bg-success-subtle');
+
+       calcSummary(sIdx);
+       
+       if (val !== '') {
+           let allInputs = Array.from(document.querySelectorAll('.period-input'));
+           let currentIndex = allInputs.indexOf(el);
+           let nextIndex = currentIndex + 1;
+           while(nextIndex < allInputs.length && allInputs[nextIndex].disabled) {
+               nextIndex++;
+           }
+           if (nextIndex < allInputs.length) { 
+               allInputs[nextIndex].focus(); 
+           }
+       }
+       triggerAutosave(); // 👈 สั่งเปิดระเบิดเวลา Autosave ทันที
+    }
+
+    function toggleDay(startPeriod, endPeriod, isChecked) {
+        for(let i = startPeriod; i <= endPeriod; i++) {
+            let cb = document.getElementById(`cb-period-${i}`);
+            if (cb && cb.checked !== isChecked) { cb.checked = isChecked; toggleColumn(i, isChecked, false); }
+        }
+        let studentRows = document.querySelectorAll('#periodInputTableBody tr');
+        studentRows.forEach((tr, idx) => calcSummary(idx));
+        hideQuickOptions(); 
+        triggerAutosave(); // 👈 เช็คถูกทั้งวันก็ให้เซฟอัตโนมัติครับ
+    }
+
+    function toggleColumn(period, isChecked, callAutosave = true) {
+        let inputs = document.querySelectorAll(`input.period-input[data-period="${period}"]`);
+        inputs.forEach(inp => {
+            inp.disabled = !isChecked;
+            if (!isChecked) { inp.value = ''; inp.classList.remove('text-danger', 'text-warning', 'text-primary', 'text-success', 'bg-danger-subtle', 'bg-warning-subtle', 'bg-primary-subtle', 'bg-success-subtle'); }
+        });
+
+        if (callAutosave) {
+            let studentRows = document.querySelectorAll('#periodInputTableBody tr');
+            studentRows.forEach((tr, idx) => calcSummary(idx));
+            hideQuickOptions();
+            let dayCbId = Math.ceil(period / 7);
+            let dayCb = document.getElementById(`cb-day-${dayCbId}`);
+            if (dayCb) {
+                let start = (dayCbId - 1) * 7 + 1, allDisabled = true;
+                for (let p = start; p <= start + 6; p++) { if (document.getElementById(`cb-period-${p}`).checked) allDisabled = false; }
+                dayCb.checked = !allDisabled;
+            }
+            triggerAutosave(); // 👈 ติ๊กเลือกหัวคาบเรียนก็ให้เซฟอัตโนมัติเช่นกันครับ
+        }
+    }
+
+    function showQuickOptions(el) {
+        if(el.disabled) return;
+        currentFocusInput = el;
+        let popup = document.getElementById('quickOptionsPopup');
+        let rect = el.getBoundingClientRect();
+        popup.style.top = (rect.top - 45) + 'px'; popup.style.left = (rect.left + (rect.width/2)) + 'px'; popup.style.display = 'block';
+    }
+
+    function hideQuickOptions() { setTimeout(() => { let popup = document.getElementById('quickOptionsPopup'); if (document.activeElement && !document.activeElement.classList.contains('period-input')) { popup.style.display = 'none'; } }, 150); }
+
+    function setQuickOption(val) {
+        if(currentFocusInput && !currentFocusInput.disabled) {
+            currentFocusInput.value = val; let sIdx = currentFocusInput.getAttribute('data-student');
+            formatPeriodInput(currentFocusInput, sIdx); if (val === '') currentFocusInput.focus();
+        }
+    }
+
+    function calcSummary(sIdx) {
+        let inputs = document.querySelectorAll(`input[data-student="${sIdx}"]`);
+        let counts = { 'ก':0, 'ส':0, 'ข':0, 'ล':0, 'ป':0, 'ด':0 }, activePeriods = 0;
+        inputs.forEach(inp => { if (!inp.disabled) { activePeriods++; let v = inp.value; if(counts[v] !== undefined) counts[v]++; } });
+
+        let absences = counts['ข'] + counts['ล'] + counts['ป'] + counts['ด'], presentCount = activePeriods - absences;
+        let sumMa = document.getElementById(`sum-ม-${sIdx}`);
+        if (sumMa) { sumMa.innerText = presentCount; sumMa.style.backgroundColor = presentCount < activePeriods ? '#e2e3e5' : '#f8f9fa'; }
+        
+        ['ก', 'ส', 'ข', 'ล', 'ป', 'ด'].forEach(type => {
+            let sumEl = document.getElementById(`sum-${type}-${sIdx}`);
+            if (sumEl) { sumEl.innerText = counts[type] > 0 ? counts[type] : '-'; sumEl.style.backgroundColor = counts[type] > 0 ? '#e2e3e5' : '#f8f9fa'; }
+        });
+    }
+
+    // 💡 ฟังก์ชันนับถอยหลัง 2 วินาทีเพื่อเซฟ + เปิดเอฟเฟกต์ไฟส้มกระพริบเตะตา
+    function triggerAutosave() {
+        clearTimeout(autoSaveTimeout);
+        let indicator = document.getElementById('autosaveIndicator');
+        indicator.className = "save-indicator bg-warning text-dark border-warning status-blinking"; 
+        indicator.innerHTML = `<span style="font-size: 14px;">⏳</span> กำลังรออัปเดต...`;
+        autoSaveTimeout = setTimeout(() => { savePeriodData(true); }, 2000); 
+    }
+
+    function savePeriodData(isAuto = false) {
+      const level = document.getElementById('inputLevelSelect').value; const room = document.getElementById('inputRoomSelect').value; const week = parseInt(document.getElementById('inputWeekSelect').value);
+      let students = studentData.filter(s => s[0] === level && String(s[1]) === String(room));
+      if(students.length === 0) return;
+
+      let payloadData = [];
+      students.forEach((s, idx) => {
+        let inputs = document.querySelectorAll(`input[data-student="${idx}"]`);
+        let periods = [];
+        inputs.forEach(inp => { 
+            if (inp.disabled) { periods.push('-'); } 
+            else { let v = inp.value.trim(); periods.push(v === '' ? 'ม' : v); }
+        });
+        payloadData.push({ week: week, level: level, room: room, rollNo: s[2] ? s[2] : (idx + 1), name: s[3] || '', periods: periods });
+      });
+
+      payloadData.forEach(p => {
+         attendanceData = attendanceData.filter(rec => !(rec[0] == p.week && rec[1] == p.level && String(rec[2]).replace('ห้อง ', '') == String(p.room) && rec[3] == p.rollNo));
+         let newRec = [p.week, p.level, p.room, p.rollNo, p.name, ...p.periods];
+         attendanceData.push(newRec);
+      });
+
+      let indicator = document.getElementById('autosaveIndicator');
+      if (!isAuto) { 
+          Swal.fire({ title: 'กำลังบันทึกข้อมูล...', text: 'ระบบกำลังนำข้อมูลหยอดลง Google Sheets', allowOutsideClick: false, didOpen: () => { Swal.showLoading(); } }); 
+      } else { 
+          indicator.className = "save-indicator bg-info text-white border-info"; 
+          indicator.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true" style="width: 14px; height: 14px;"></span> กำลังบันทึก...`; 
+      }
+
+      fetch(WEB_APP_URL, { method: 'POST', body: JSON.stringify({ action: 'savePeriodAttendance', data: payloadData }) })
+      .then(r => r.json())
+      .then(res => {
+        if(res.status === 'success') {
+          if (!isAuto) { Swal.fire({ title: 'บันทึกสำเร็จ!', html: `ระบบได้บันทึกสถิติของ <b>${level} ห้อง ${room}</b><br>สัปดาห์ที่ ${week} เรียบร้อยแล้ว`, icon: 'success' }); }
+          
+          indicator.className = "save-indicator bg-success text-white border-success"; 
+          indicator.innerHTML = `<span style="font-size: 14px;">✅</span> บันทึกอัตโนมัติแล้ว`;
+          
+          setTimeout(() => { 
+             if(indicator.innerHTML.includes('บันทึกอัตโนมัติแล้ว')) { 
+                 indicator.className = "save-indicator bg-light text-secondary border"; 
+                 indicator.innerHTML = `<span style="font-size: 14px;">🟢</span> ข้อมูลเป็นปัจจุบัน`; 
+             } 
+          }, 3000);
+        } else {
+          if (!isAuto) Swal.fire('เกิดข้อผิดพลาด', res.message || 'บันทึกข้อมูลไม่สำเร็จ', 'error');
+          indicator.className = "save-indicator bg-danger text-white border-danger"; indicator.innerHTML = `<span style="font-size: 14px;">❌</span> บันทึกไม่สำเร็จ`;
+        }
+      })
+      .catch(err => {
+        if (!isAuto) Swal.fire('ข้อผิดพลาดระบบ', 'ไม่สามารถเชื่อมต่อฐานข้อมูลได้', 'error');
+        indicator.className = "save-indicator bg-danger text-white border-danger"; indicator.innerHTML = `<span style="font-size: 14px;">📡</span> ออฟไลน์`;
+      });
+    }
+
+    // ================= 📊 ระบบ Dashboard สถิติผู้บริหาร =================
+    function renderDashboard() {
+        let week = parseInt(document.getElementById('dashWeekSelect').value);
+        sessionStorage.setItem('tc_dashWeek', week); 
+        
+        let wSelect = document.getElementById('dashWeekSelect');
+        document.getElementById('dashReportTitle').innerText = `สถิติประจำ${wSelect.options[wSelect.selectedIndex].text}`;
+
+        let totalActive = 0, totalPresent = 0;
+        let roomStats = []; let missingPapers = []; let atRiskStudents = []; let allRoomsInfo = {};
+
+        studentData.forEach(s => {
+            let key = `${s[0]}_${s[1]}`;
+            if(!allRoomsInfo[key]) { allRoomsInfo[key] = { level: s[0], room: String(s[1]), active: 0, present: 0, teacher: teacherMap[key] || '-' }; }
+        });
+
+        let records = attendanceData.filter(rec => rec[0] == week);
+        records.forEach(rec => {
+            let level = rec[1], room = String(rec[2]).replace('ห้อง ', ''), name = rec[4];
+            let key = `${level}_${room}`;
+            let r = allRoomsInfo[key];
+            let sActive = 0, sPresent = 0, abs = { 'ข':0, 'ล':0, 'ป':0, 'ด':0 };
+
+            let periods = rec.slice(5, 40);
+            periods.forEach(val => {
+                if(val !== '-') {
+                    sActive++;
+                    if(['ข', 'ล', 'ป', 'ด'].includes(val)) abs[val]++; else sPresent++;
+                }
+            });
+
+            if (r) { r.active += sActive; r.present += sPresent; totalActive += sActive; totalPresent += sPresent; }
+            if (sActive > 0) {
+                let sPercent = (sPresent / sActive) * 100;
+                if (sPercent < 80) { atRiskStudents.push({ level: level, room: room, name: name, percent: sPercent, khad: abs['ข'], la: abs['ล']+abs['ป'], dod: abs['ด'] }); }
+            }
+        });
+
+        Object.keys(allRoomsInfo).forEach(key => {
+            let r = allRoomsInfo[key];
+            if(r.active > 0) { r.percent = (r.present / r.active) * 100; roomStats.push(r); }
+        });
+
+        let trackingCol = week + 2; 
+        globalDataReceive.forEach(row => {
+            if(row[2] !== "ภาพรวมทั้งห้อง" && !isCellChecked(row[trackingCol])) {
+                let cleanLevel = row[0].replace(/\*\*/g, '').trim();
+                missingPapers.push({ level: cleanLevel, room: row[1], teacher: teacherMap[`${cleanLevel}_${row[1]}`] || '-' });
+            }
+        });
+
+        let overallPercent = totalActive > 0 ? (totalPresent / totalActive) * 100 : 0;
+        let totalRooms = Object.keys(allRoomsInfo).length;
+        document.getElementById('dashOverallPercent').innerText = overallPercent.toFixed(2) + '%';
+        document.getElementById('dashCompletedRooms').innerText = `${totalRooms - missingPapers.length}/${totalRooms}`;
+        document.getElementById('dashMissingRooms').innerText = `${missingPapers.length} ห้อง`;
+
+        let mHtml = '';
+        if(missingPapers.length === 0) { document.getElementById('dashMissingSection').style.display = 'none'; } 
+        else {
+            document.getElementById('dashMissingSection').style.display = 'block';
+            missingPapers.sort((a,b) => a.level.localeCompare(b.level) || parseInt(a.room) - parseInt(b.room));
+            missingPapers.forEach(r => { mHtml += `<tr><td class="fw-bold" style="width: 20%;">${r.level} ห้อง ${r.room}</td><td class="text-muted text-start">ครูที่ปรึกษา: ${r.teacher}</td></tr>`; });
+        }
+        document.getElementById('dashMissingList').innerHTML = mHtml;
+
+        roomStats.sort((a,b) => b.percent - a.percent);
+        let tHtml = ''; let top3 = roomStats.slice(0, 3);
+        if(top3.length === 0) tHtml = '<tr><td class="text-center py-3 text-muted">ยังไม่มีข้อมูล</td></tr>';
+        top3.forEach((r, i) => { let medal = i===0 ? '🥇' : i===1 ? '🥈' : '🥉'; tHtml += `<tr><td style="width: 50px;" class="fs-4">${medal}</td><td class="fw-bold align-middle text-start">${r.level} ห้อง ${r.room}</td><td class="text-end fw-bold text-success align-middle fs-5">${r.percent.toFixed(2)}%</td></tr>`; });
+        document.getElementById('dashTopRooms').innerHTML = tHtml;
+
+        let bHtml = ''; let bottom3 = [...roomStats].reverse().slice(0, 3);
+        if(bottom3.length === 0) bHtml = '<tr><td class="text-center py-3 text-muted">ยังไม่มีข้อมูล</td></tr>';
+        bottom3.forEach((r, i) => { bHtml += `<tr><td style="width: 50px;" class="fs-4">🔻</td><td class="fw-bold align-middle text-start">${r.level} ห้อง ${r.room}</td><td class="text-end fw-bold text-danger align-middle fs-5">${r.percent.toFixed(2)}%</td></tr>`; });
+        document.getElementById('dashBottomRooms').innerHTML = bHtml;
+
+        let riskHtml = '';
+        if(atRiskStudents.length === 0) { document.getElementById('dashAtRiskSection').style.display = 'none'; } 
+        else {
+            document.getElementById('dashAtRiskSection').style.display = 'block';
+            atRiskStudents.sort((a,b) => a.percent - b.percent);
+            atRiskStudents.forEach(s => {
+                riskHtml += `<tr><td class="fw-bold">${s.level}/${s.room}</td><td class="text-start">${s.name}</td><td class="fw-bold text-danger">${s.percent.toFixed(1)}%</td><td>${s.khad > 0 ? `<span class="badge bg-danger rounded-pill px-2">ข ${s.khad}</span>` : '-'}</td><td>${s.la > 0 ? `<span class="badge bg-warning rounded-pill px-2 text-dark">ล ${s.la}</span>` : '-'}</td><td>${s.dod > 0 ? `<span class="badge bg-dark rounded-pill px-2">ด ${s.dod}</span>` : '-'}</td></tr>`;
+            });
+        }
+        document.getElementById('dashAtRiskList').innerHTML = riskHtml;
+
+        const d = new Date();
+        const thMonths = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
+        let todayStr = `${d.getDate()} ${thMonths[d.getMonth()]} ${d.getFullYear() + 543}`;
+        let top3Text = top3.map(r => `${r.level}/${r.room}`).join(", ");
+        let bottom3Text = bottom3.map(r => `${r.level}/${r.room}`).join(", ");
+
+        let memoHtml = `
+            <div class="memo-header">บันทึกข้อความ</div>
+            <div class="memo-line"><b>ส่วนราชการ</b> งานสถิติการเข้าเรียน โรงเรียนทุ่งเสลี่ยมชนูปถัมภ์</div>
+            <div class="memo-line" style="border-bottom: 1px solid black; padding-bottom: 10px; margin-bottom: 15px;">
+                <span style="width: 50%;"><b>ที่</b> ...........................................................</span>
+                <span style="width: 50%;"><b>วันที่</b> ${todayStr}</span>
+            </div>
+            <div class="memo-line mb-4"><b>เรื่อง</b> รายงานสถิติการเข้าเรียนของนักเรียน ประจำสัปดาห์ที่ ${week}</div>
+            <div class="memo-line mb-3"><b>เรียน</b> ผู้อำนวยการโรงเรียนทุ่งเสลี่ยมชนูปถัมภ์ (ผ่านรองผู้อำนวยการกลุ่มบริหารวิชาการ)</div>
+            <div class="memo-indent">
+                ตามที่งานสถิติการเข้าเรียน ได้ดำเนินการจัดเก็บข้อมูลการเข้าเรียนของนักเรียนประจำสัปดาห์ที่ ${week} เพื่อใช้เป็นฐานข้อมูลในการติดตามส่งเสริมความมีวินัยและการเข้าเรียนสม่ำเสมอของนักเรียนนั้น บัดนี้ได้ดำเนินการประมวลผลระบบสถิติเสร็จสิ้นเรียบร้อยแล้ว จึงขอรายงานสรุปผลการเข้าเรียนประจำสัปดาห์เพื่อประกอบการพิจารณาดังนี้
+            </div>
+            <div class="memo-list"><b>1. ภาพรวมการเข้าเรียน:</b> อัตราการเข้าเรียนเฉลี่ยของนักเรียนทั้งโรงเรียนคิดเป็น <b>ร้อยละ ${overallPercent.toFixed(2)}</b></div>
+            <div class="memo-list"><b>2. สรุปผลห้องเรียนดีเด่นและห้องเรียนเฝ้าระวัง:</b></div>
+            <div class="memo-list" style="margin-left: 1.5cm;">- ห้องเรียนที่มีสถิติเข้าเรียนสูงสุด 3 อันดับแรก ได้แก่ <b>${top3Text || 'ไม่มีข้อมูล'}</b></div>
+            <div class="memo-list" style="margin-left: 1.5cm;">- ห้องเรียนที่ควรติดตามช่วยเหลือเป็นพิเศษ ได้แก่ <b>${bottom3Text || 'ไม่มีข้อมูล'}</b></div>
+            <div class="memo-list"><b>3. สรุปยอดนักเรียนกลุ่มเสี่ยง (อัตราเข้าเรียนต่ำกว่าร้อยละ 80):</b> พบจำนวน <b>${atRiskStudents.length} ราย</b></div>
+            <div class="memo-list" style="margin-left: 1.5cm; font-size: 13pt; color: #444;">
+                ${atRiskStudents.slice(0, 5).map(s => `- ${s.name} (${s.level}/${s.room}) อัตราเข้าเรียนร้อยละ ${s.percent.toFixed(1)}`).join('<br>')}
+                ${atRiskStudents.length > 5 ? `<br><i>(รายชื่อกลุ่มเสี่ยงทั้งหมดรวม ${atRiskStudents.length} ราย ได้แชร์ข้อมูลลงระบบเพื่อให้ครูที่ปรึกษาและงานปกครองร่วมติดตามแล้ว)</i>` : ''}
+            </div>
+            <div class="memo-list mt-2"><b>4. สรุปรายงานการส่งแบบบันทึกการเข้าเรียน (ค้างส่งกระดาษ):</b></div>
+            <div class="memo-list" style="margin-left: 1.5cm;">มีห้องเรียนที่ค้างส่งแบบบันทึกประจำสัปดาห์ ณ ปัจจุบันจำนวน <b>${missingPapers.length} ห้อง</b> ${missingPapers.length > 0 ? `ได้แก่ ห้อง ${missingPapers.map(r=>r.level+'/'+r.room).slice(0,6).join(', ')}${missingPapers.length>6?' เป็นต้น':''}` : ''}</div>
+            <div class="memo-indent mt-3">จึงเรียนมาเพื่อโปรดทราบ and พิจารณาข้อสรุปสถิติตามรายละเอียดตารางกราฟิกแนบท้ายเอกสารฉบับนี้</div>
+            <div class="memo-sign">
+                <p>(ลงชื่อ)...........................................................</p>
+                <p>(นายปัญญสิษฐ พรมขำ)</p>
+                <p>หัวหน้างานสถิติการเข้าเรียน</p>
+            </div>`;
+        document.getElementById('memoPrintArea').innerHTML = memoHtml;
     }
   </script>
 </body>
